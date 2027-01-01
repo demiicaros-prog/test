@@ -39,7 +39,7 @@ const View = (() => {
   const canvas = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
   const tex = (c, rep) => { const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 8; if (rep) { x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(...rep); } return x; };
 
-  let tr, flat, glow, smoke, cubes, decals, coins, gates = [], bubble, beam, ices = [], sawTrack, lane2, lane2Fill, lane, laneFill, spots = [], ring = [], bomb, weather, wp, props = [], rails;
+  let tr, flat, glow, smoke, cubes, decals, coins, gates = [], bubble, beam, baseG, rocketF, boltM, bolts = [], bases = {}, ices = [], sawTrack, lane2, lane2Fill, lane, laneFill, spots = [], ring = [], bomb, weather, wp, props = [], rails;
   const dead = [], bits = [], puffs = [], stains = [], flies = [];
   const CZ = { walker: 1.38, runner: 1.3, bomber: 1.38, spitter: 1.4, shield: 1.38, brute: 1.3, elite: 2.15, skull: 1.25 };
 
@@ -81,7 +81,7 @@ const View = (() => {
     ground = new T.Mesh(new T.PlaneGeometry(240, 264), new T.MeshLambertMaterial({ map: tex(gc, [20, 22]) })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.06, -107); ground.receiveShadow = true; scene.add(road, ground);
 
     // figurák
-    sets.soldier = new Crowd(Models.soldier(), 90); for (const h of S.HEROES) sets[h.k] = new Crowd(Models.soldier({ hero: h.k, ...({ kapitany: { suit: '#36507a', vest: '#7c3430' }, tuzmester: { suit: '#c8662a', dark: '#5e3a28', vest: '#3c3a3e' }, doki: { suit: '#eef0ea', dark: '#5e8c94', vest: '#d6ded9', pack: '#d6ded9' }, vadasz: { suit: '#5f6f38', dark: '#3a4426', vest: '#6e5a34' } })[h.k] }), 4);
+    sets.soldier = new Crowd(Models.soldier(), 90); for (const h of S.HEROES) sets[h.k] = new Crowd(Models.soldier({ hero: h.k, ...({ kapitany: { suit: '#36507a', vest: '#7c3430' }, tuzmester: { suit: '#c8662a', dark: '#5e3a28', vest: '#3c3a3e' }, doki: { suit: '#eef0ea', dark: '#5e8c94', vest: '#d6ded9', pack: '#d6ded9' }, vadasz: { suit: '#5f6f38', dark: '#3a4426', vest: '#6e5a34' }, raketas: { suit: '#7a5a2e', dark: '#4a3a22', vest: '#56683a', pack: '#4a4f3a' }, szikra: { suit: '#4a3f86', dark: '#2b2657', vest: '#2f8fa8', pack: '#333a5e' } })[h.k] }), 4);
     Models.GUNS.forEach((f, i) => sets['gun' + i] = new Crowd(f().done(), 70)); for (const k in Models.ZOMBIES) Models.ZOMBIES[k].forEach((f, i) => sets[k + i] = new Crowd(f(), k === 'brute' ? 24 : 110)); Models.BOSSES.forEach((f, i) => sets['boss' + i] = new Crowd(f(), 3));
     for (const [k, n] of [['box', 8], ['cage', 8], ['bomb', 8], ['block', 50], ['arrow', 10], ['arrowL', 10], ['divider', 40], ['signs', 6], ['saw', 8], ['spikes', 60], ['totem', 4], ['wave', 80], ['cleaver', 10]]) sets[k] = new Crowd(Models.P[k](), n);
 
@@ -92,7 +92,7 @@ const View = (() => {
     smoke = new Flock(pl, B({ map: soft, opacity: .42 }), 90);
     glow = new Flock(pl, B({ map: soft, blending: T.AdditiveBlending, fog: false }), 700);
     // fegyverenként más lövedék: rövid golyó, vékony nyomjelző, kerek sörét, vastag nyomjelző, plazmagömb
-    tr = [new T.CapsuleGeometry(.11, .3, 3, 8).rotateX(Math.PI / 2), new T.CylinderGeometry(.035, .06, 2.1, 6).rotateX(Math.PI / 2), new T.SphereGeometry(.12, 8, 6), new T.CylinderGeometry(.05, .12, 2.6, 7).rotateX(Math.PI / 2), new T.IcosahedronGeometry(.24, 1)].map(g => new Flock(g, new T.MeshBasicMaterial({ toneMapped: false, fog: false }), 420));
+    tr = [new T.CapsuleGeometry(.14, .55, 3, 8).rotateX(Math.PI / 2), new T.CylinderGeometry(.06, .1, 2.6, 6).rotateX(Math.PI / 2), new T.SphereGeometry(.15, 8, 6), new T.CylinderGeometry(.07, .15, 3.2, 7).rotateX(Math.PI / 2), new T.IcosahedronGeometry(.24, 1)].map(g => new Flock(g, new T.MeshBasicMaterial({ toneMapped: false, fog: false }), 420));
     cubes = new Flock(Models.rbox(1, 1, 1, .15), new T.MeshLambertMaterial(), 320); cubes.m.castShadow = true;
     coins = new Flock(new T.CylinderGeometry(.2, .2, .06, 14).rotateX(Math.PI / 2), new T.MeshLambertMaterial({ emissive: '#7a4a00' }), 60);
 
@@ -119,6 +119,9 @@ const View = (() => {
     lane = new T.Mesh(fl, B({ color: '#ff2a1a', opacity: .3 })); laneFill = new T.Mesh(fl, B({ color: '#ff3a22', opacity: .5 })); scene.add(lane, laneFill);
     for (let i = 0; i < 10; i++) { const g = new T.Group, a = new T.Mesh(new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2), B({ color: '#a4f02a', opacity: .3 })), b = new T.Mesh(new T.CircleGeometry(1, 28).rotateX(-Math.PI / 2), B({ color: '#c8ff3a', opacity: .5 })), c = new T.Mesh(new T.RingGeometry(.93, 1, 32).rotateX(-Math.PI / 2), B({ color: '#eaff9a' })); b.position.y = .01; c.position.y = .02; g.add(a, b, c); g.fill = b; g.visible = false; scene.add(g); spots.push(g); }
     for (let i = 0; i < 5; i++) { const m = new T.Mesh(new T.RingGeometry(.8, 1, 40).rotateX(-Math.PI / 2), B({ color: '#ffe3a8', side: T.DoubleSide })); m.visible = false; m.t = 1; scene.add(m); ring.push(m); }
+    rocketF = new Flock(new Models.Kit().add(Models.cyl(.1, .1, .6, 8), '#e8e4da', [0, 0, 0], [Math.PI / 2, 0, 0]).add(new T.ConeGeometry(.1, .25, 8), '#d8322b', [0, 0, -.42], [-Math.PI / 2, 0, 0]).done(), new T.MeshLambertMaterial({ vertexColors: true }), 8);
+    boltM = new Flock(new T.BoxGeometry(1, 1, 1), B({ blending: T.AdditiveBlending, fog: false }), 160);
+    baseG = new T.Group; baseG.visible = false; scene.add(baseG);
     bomb = new T.Mesh(new T.SphereGeometry(.26, 12, 9), new T.MeshLambertMaterial({ color: '#3d5a34' })); bomb.castShadow = true; scene.add(bomb);
 
     // időjárás
@@ -164,9 +167,10 @@ const View = (() => {
   function cube(x, y, z, c, n, sp = 5, s = .14) { for (let i = 0; i < n && bits.length < 300; i++) bits.push({ x: x + (R() - .5) * .4, y, z: z + (R() - .5) * .4, vx: (R() - .5) * sp, vy: 1 + R() * sp, vz: (R() - .5) * sp, c, t: .5 + R() * .6, s: s * (.5 + R()), q: new T.Quaternion().random() }); }
   const C = s => new T.Color(s), gut = C('#7fa82e'), blood = C('#8d1a22'), wood = C('#a8713a'), fire = C('#ff8a24'), hotC = C('#ffe3a0'), smk = C('#3a3236'), acid = C('#a6f02a'), gold = C('#ffc93a'), cyan = C('#5ff0ff'), spirit = C('#4dff9a'), red = C('#ff4a32'), dust = C('#c7b3a0');
   /* Lövedékek kinézete fegyverenként: test színe, fény színe és mérete, fény eltolása, torkolattűz, becsapódás */
+  const white = C('#ffffff'), menT = []; let menN = 0; // belépő katonák és a múltkor látott számuk
   const LOOK = [
-    { c: C('#ffd23f'), g: C('#5a3a06'), s: .8, back: 0, mz: C('#ffb13d'), ms: .7, hs: .55 },
-    { c: C('#ff8a2a'), g: C('#5c2406'), s: .7, back: .7, mz: C('#ff8a24'), ms: .6, hs: .5 },
+    { c: C('#ffd23f'), g: C('#5a3a06'), s: 1.15, back: .1, mz: C('#ffb13d'), ms: .7, hs: .55 },
+    { c: C('#ff8a2a'), g: C('#5c2406'), s: 1, back: .7, mz: C('#ff8a24'), ms: .6, hs: .5 },
     { c: C('#ff4b2e'), g: C('#6b1a08'), s: .65, back: 0, mz: C('#ff5a1c'), ms: 1.5, hs: .7 },
     { c: C('#fff2a0'), g: C('#7a5606'), s: 1.05, back: 1, mz: C('#ffe14a'), ms: 1.2, hs: .8 },
     { c: C('#9ffcff'), g: C('#0a6a86'), s: 1.35, back: 0, mz: C('#35e0f0'), ms: 1.1, hs: 1.3 }];
@@ -190,7 +194,7 @@ const View = (() => {
       else if (e.t === 'gate') { for (let i = 0; i < 18; i++) puff(e.x + (R() - .5) * 4.6, R() * 2.6, .3, .8, e.good ? cyan : red, .3 + R() * .4, 'g', 3); }
       else if (e.t === 'tick') puff(e.x, 1.6, e.z, 1.6, cyan, .14, 'g');
       else if (e.t === 'gain') { for (let i = 0; i < 10; i++) puff(e.x + (R() - .5) * 3, .2, (R() - .5) * 3, .5, cyan, .5 + R() * .3, 'g', 4); }
-      else if (e.t === 'lose') { for (let i = 0; i < Math.min(8, e.n); i++) { const a = R() * 6.28, r = S.radius(G.n); dead.push({ set: 'soldier', x: e.x + Math.cos(a) * r * .7, z: Math.sin(a) * r * .5, y: 0, s: 1, sd: 0, rx: 0, vr: (R() < .5 ? -1 : 1) * 4, vz: -1, vy: 2 + R() * 2, ry: Math.PI + (R() - .5), vx: (R() - .5) * 5, t: 1 }); } cube(e.x, 1, 1, blood, Math.min(10, 2 + e.n)); if (e.n > 2) shake = Math.max(shake, .3); }
+      else if (e.t === 'lose') { cube(e.x, 1, 1, blood, Math.min(10, 2 + e.n)); if (e.n > 2) shake = Math.max(shake, .3); }
       else if (e.t === 'bite') cube(e.x, 1, e.z, gut, 5);
       else if (e.t === 'splash') { puff(e.x, .6, 0, e.r * 3, acid, .35, 'g'); cube(e.x, .2, 0, acid, 14, 7, .16); stain(e.x, 0, e.r * 2.2, acid); }
       else if (e.t === 'slam') { boomAt(e.x, e.z, 2.3, red); cube(e.x, .2, e.z, dust, 22, 9, .22); shake = Math.max(shake, .6); }
@@ -199,9 +203,22 @@ const View = (() => {
       else if (e.t === 'mad') { shake = .7; for (let i = 0; i < 12; i++) puff(e.x + (R() - .5) * 3, 1 + R() * 4, e.z, 2, red, .5 + R() * .4, 'g', 3); } else if (e.t === 'reveal') { for (let i = 0; i < 10; i++) puff((R() - .5) * 9, 1.5, e.z, 1.6, gold, .3, 'g', 2); }
       else if (e.t === 'raise' || e.t === 'shield' || e.t === 'unshield') { for (let i = 0; i < 16; i++) puff(e.x === undefined ? (R() - .5) * 6 : e.x + (R() - .5) * 7, R() * 2, (e.z ?? 20) + (R() - .5) * 5, 1.5, spirit, .5 + R() * .5, 'g', 4); }
       else if (e.t === 'wave') { shake = Math.max(shake, .4); for (let i = 0; i < 10; i++) puff(e.x + (R() - .5) * 6, .4, e.z - 1, 2, dust, .5, 's', 2); }
+      else if (e.t === 'melt') { cube(e.x, 1, e.z, iceC, 12, 5, .18); puff(e.x, 1, e.z, 3, smk, .5, 's', 2); }
+      else if (e.t === 'bolt') { bolts.push({ p: e.p, zig: 1, w: .13, t: .28, T: .28, c: C('#8fe9ff') }); for (const q of e.p.slice(1)) puff(q[0], 1.2, q[1], 2, cyan, .25, 'g'); }
+      else if (e.t === 'snipe') { bolts.push({ p: [[e.x0, 1], [e.x, e.z]], w: .16, t: .3, T: .3, c: C('#ffd84d') }); puff(e.x, 1.4, e.z, 3, hotC, .2, 'g'); }
+      else if (e.t === 'rush' || e.t === 'heal') { for (let i = 0; i < 14; i++) puff(e.x + (R() - .5) * 3, .3, (R() - .5) * 3, .9, e.t === 'heal' ? spirit : fire, .5 + R() * .3, 'g', 4); }
       else if (e.t === 'boss') shake = Math.max(shake, .35);
     }
   }
+  /* A bázis nézete: az épület modellje a szintjétől függ */
+  const SPOT = { mine: [-5.6, -1.6, .35], bar: [-.2, -3.3, 0], hosp: [5.4, -1.8, -.35], smith: [-4.3, 3, .3], tower: [4.6, 2.9, -.2] };
+  function drawBase(G, up) {
+    if (!bases.fence) for (const k of ['fence', 'fire']) { const m = bases[k] = new T.Mesh(Models.BASE[k](), propMat); m.castShadow = m.receiveShadow = true; if (k === 'fire') m.position.set(0, 0, 1.2); baseG.add(m); }
+    for (const k in SPOT) { const l = up[k] || 0, [x, z, ry] = SPOT[k]; let m = bases[k]; if (!m || m.l !== l) { if (m) { baseG.remove(m); m.geometry.dispose(); } m = bases[k] = new T.Mesh(l ? Models.BASE[k](l) : Models.BASE.site(), propMat); m.castShadow = m.receiveShadow = true; m.position.set(x, 0, z); m.rotation.y = ry; m.l = l; m.pop = m.was === undefined ? 1 : 0; baseG.add(m); if (bases.seen) { m.pop = 0; for (let i = 0; i < 16; i++) puff(x + (R() - .5) * 3, .5 + R() * 2, -z + (R() - .5) * 2, 1.6, dust, .5 + R() * .3, 's', 2, 1); } } m.pop = Math.min(1, m.pop + .04); const s = 1.08 * (1 + Math.sin(m.pop * 3.14) * .18); m.scale.set(s, s * (.6 + .4 * m.pop), s); } bases.seen = 1;
+    glow.add(0, .5, -1.2, 2.4 + Math.sin(t * 13) * .3, fire, cam.quaternion); if (R() < .3) puff((R() - .5) * .4, .5, -1.2, .7, fire, .5, 'g', 3); if (up.smith && R() < .12) puff(-3.5, 3.4, -2.3, .9, smk, 1.5, 's', 2.2, 1.3); if (up.mine && R() < .05) puff(-5.6 + R() * 2 - 1, 1.5, 1.2, .5, gold, .5, 'g', 1);
+    const n = Math.min(8, 2 + (up.bar || 0)); sets[G.hero].add(.9, 0, -3, -.1, 1.25, t * 1.5, .04); for (let i = 0; i < n; i++) { const walk = i > 2, a = walk ? t * .25 + i * 1.3 : i * 1.5 + 2.2, r = walk ? 3 + i % 2 * .5 : 1.5; sets.soldier.add(Math.cos(a) * r, 0, -1.2 + Math.sin(a) * r * .8, walk ? Math.atan2(-Math.sin(a), -Math.cos(a)) : Math.atan2(-Math.cos(a), Math.sin(a)), 1, t * (walk ? 7 : 1.5) + i, walk ? .7 : .05); }
+  }
+  const baseSpot = (k, l) => project(SPOT[k][0] * baseG.scale.x, l ? { mine: 2.9, bar: 3.2 + l * .05, hosp: 1.35 * (1 + Math.floor(l / 4)) + 1.5, smith: 3.3, tower: 4.7 + l * .17 }[k] : 1.6, -SPOT[k][1]);
   const pv = new T.Vector3;
   function project(x, y, z) { pv.set(x, y, -z).project(cam); return [(pv.x * .5 + .5) * W, (-pv.y * .5 + .5) * H]; }
 
@@ -215,16 +232,19 @@ const View = (() => {
     const d = G.dist; road.material.map.offset.y = (d / 22) % 1; ground.material.map.offset.y = (d / 12) % 1;
     for (const p of props) { p.a.forEach((q, i) => { let z = ((q.z - d) % 240 + 240) % 240 - 22; o3.position.set(q.x, 0, -z); o3.rotation.set(0, q.ry, 0); o3.scale.setScalar(q.s); o3.updateMatrix(); p.m.setMatrixAt(i, o3.matrix); }); p.m.instanceMatrix.needsUpdate = true; }
 
+    road.visible = !o.base; baseG.visible = !!o.base; for (const p of props) p.m.visible = !o.base;
     // csapat
-    const n = Math.min(G.n, S.SHOWN), moving = v > .5, lean = clamp((G.vx || 0) * .02, -.25, .25);
-    if (menu) {
+    const n = S.men(G.n), moving = v > .5, lean = clamp((G.vx || 0) * .02, -.25, .25);
+    if (o.base) drawBase(G, o.base);
+    else if (menu) {
       const A = [[0, 0], [-.95, .7], [.95, .75], [-1.8, 1.7], [1.8, 1.65], [0, 1.9], [-.9, 2.7], [1, 2.8]];
       A.forEach(([x, z], i) => { const br = Math.sin(t * 2 + i) * .012, ry = -x * .12 + Math.sin(t * .5 + i * 2) * .06; (i ? sets.soldier : sets[G.hero]).add(x, br, z, ry, i ? 1 : 1.12, t * 1.5 + i, .04); sets['gun' + Math.min(4, 1)].add(x, br, z, ry, i ? 1 : 1.12, 0, 0); });
       for (let i = 0; i < 40; i++) { const r = S.rng(i + 50), s = r() * 9, k = ['walker', 'walker', 'walker', 'runner', 'brute', 'shield'][i % 6], z = 62 - ((t * .9 + r() * 42) % 42) * .9 + 2; sets[zset({ k, s })].add((r() - .5) * 15, 0, z, Math.sin(t + s) * .2, CZ[k], t * 3 + s, .8, 0, 0, tintOf({ s })); }
     } else for (let i = 0; i < n; i++) {
-      const p = S.POS[i], ph = t * 11 + i * 1.7, x = G.x + p[0] * (G.sq ?? 1), z = p[1], amp = moving || Math.abs(G.vx) > 1 ? 1 : .08, hero = i === 0, ry = Math.PI - lean;
-      (hero ? sets[G.hero] : sets.soldier).add(x, 0, z, ry, hero ? 1.1 : .9, ph, amp, 0, 0); sets['gun' + G.gun].add(x, Math.abs(Math.cos(ph)) * .07 * amp, z, ry, hero ? 1.1 : .9);
+      const p = S.POS[i], ph = t * 11 + i * 1.7, x = G.x + p[0] * (G.sq ?? 1), z = p[1], amp = moving || Math.abs(G.vx) > 1 ? 1 : .08, hero = i === 0, ry = Math.PI - lean, pop = (menT[i] = Math.min(1, (menT[i] || 0) + dt * 4)), sc = (hero ? 1.32 : 1.15) * (1 + Math.sin(pop * 3.14) * .35);
+      (hero ? sets[G.hero] : sets.soldier).add(x, 0, z, ry, sc, ph, amp, 0, 0); sets['gun' + G.gun].add(x, Math.abs(Math.cos(ph)) * .07 * amp, z, ry, sc);
     }
+    if (!menu) { for (; menN < n; menN++) { menT[menN] = 0; puff(G.x + S.POS[menN][0], 1, S.POS[menN][1], 2.4, cyan, .35, 'g', 2); } for (; menN > n; menN--) { const p = S.POS[menN - 1]; dead.push({ set: 'soldier', x: G.x + p[0], z: p[1], y: 0, s: 1.15, sd: 0, rx: 0, vr: (R() < .5 ? -1 : 1) * 4, vz: -1, vy: 3 + R() * 2, ry: Math.PI + (R() - .5), vx: (R() - .5) * 6, t: 1 }); } } else menN = 0;
     // zombik
     for (const f of G.foes) {
       const k = zset(f), s = CZ[f.k] || 1, T0 = S.FOES[f.k]; let amp = .9, spd = 5 + T0.v * 1.1, rx = 0;
@@ -246,6 +266,9 @@ const View = (() => {
     for (const w of G.waves || []) if (w.wait <= 0) { const c = WAVE[w.b]; for (let x = -4.6; x <= 4.7; x += .95) if (Math.abs(x - w.g) > 2) { sets.wave.add(x, Math.sin(t * 20 + x * 3) * .1, w.z, 0, 1, 0, 0, 0, 0, col.copy(c)); if (R() < .25) puff(x, .8, w.z, 1.3, c, .2, 'g', 2); } }
     for (const b of G.blades || []) if (b.wait <= 0) { if (b.k === 'cleavers') sets.cleaver.add(b.x, .2, b.z, t * 18, 1.1); else if (b.k === 'rocks') cubes.add(b.x, 1, b.z, 1.3, dust, o3.quaternion.setFromEuler(new T.Euler(t * 9, t * 5, 0)).clone()); else { glow.add(b.x, 1, b.z, 2.6, acid, cam.quaternion); glow.add(b.x, 1, b.z, 1.1, hotC, cam.quaternion); } if (!b.did) glow.add(b.aim, .2, .3, 2.2, aimC, cam.quaternion); }
     const bm = G.beam; beam.visible = !!bm; if (bm) { const on = bm.wait <= 0, w = on ? 1.5 + Math.sin(t * 40) * .15 : .18 + Math.sin(t * 30) * .08; beam.position.set(bm.x, .7, -6); beam.scale.set(w, on ? 1.2 : .15, 30); beam.material.opacity = on ? .75 : .5; if (on) for (let i = 0; i < 5; i++) glow.add(bm.x, .8, -4 + i * 5, 3.4, acid, cam.quaternion); glow.add(bm.x, 1, 20, on ? 5 : 2, acid, cam.quaternion); }
+    for (const q of G.rockets || []) if (q.t > 0) { const k = q.t, x = q.x0 + (q.x - q.x0) * k, y = 1.5 + Math.sin(k * 3.14) * 3.5 - k, z = q.z * k; o3.rotation.set(Math.cos(k * 3.14) * .7, 0, 0); rocketF.add(x, y, z, 1.3, white, new T.Quaternion().setFromEuler(o3.rotation)); puff(x, y, z - .4, .9, fire, .18, 'g'); puff(x, y, z - .6, .6, smk, .35, 's', 1.5); }
+    for (const b of bolts) { b.t -= dt; const c = col.copy(b.c).multiplyScalar(clamp(b.t / b.T, 0, 1)); for (let i = 1; i < b.p.length; i++) { const p = b.p[i - 1], q = b.p[i], n = b.zig ? 4 : 1; let x0 = p[0], z0 = p[1]; for (let j = 1; j <= n; j++) { const e = j < n ? .7 : 0, x1 = p[0] + (q[0] - p[0]) * j / n + (R() - .5) * e, z1 = p[1] + (q[1] - p[1]) * j / n + (R() - .5) * e, l = Math.hypot(x1 - x0, z1 - z0); o3.rotation.set(0, -Math.atan2(x1 - x0, z1 - z0), 0); const Q = o3.quaternion.clone(); boltM.add((x0 + x1) / 2, 1.2, (z0 + z1) / 2, b.w, c, Q, b.w, l); x0 = x1; z0 = z1; } } } bolts = bolts.filter(b => b.t > 0);
+    if (G.rush > 0) for (let i = 0; i < n; i++) glow.add(G.x + S.POS[i][0], .3, S.POS[i][1], 1.9, fireG, cam.quaternion);
     const sb = G.foes.find(f => f.sh); bubble.visible = !!sb; if (sb) { bubble.position.set(sb.x, 2.8, -sb.z); bubble.rotation.y = t; bubble.material.opacity = .2 + Math.sin(t * 4) * .06; }
     // ládák
     let ic = 0; for (const c of G.crates) if (c.k === 'gun' && ices[ic]) { const g = ices[ic++], k = 1 - c.hp / c.max; g.visible = true; g.position.set(c.x + (c.hit > 0 ? Math.sin(t * 90) * .05 : 0), 0, -c.z); g.scale.setScalar(1.12 - k * .2); g.body.material.opacity = .62 - k * .3; g.body.material.emissive.set(c.hit > 0 ? '#3fa6d8' : '#1b6f9c'); g.cracks.geometry.setDrawRange(0, Math.floor(k * 1.15 * g.n / 2) * 2); sets['gun' + Math.min(4, G.gun + 1)].add(c.x - Math.sin(.9) * 1.25, -.75, c.z + Math.cos(.9) * 1.25 * -1 + .6, Math.PI * .5 + .0, 2.1); glow.add(c.x, 1.3, c.z + .8, 4, col.set('#0e4a66'), cam.quaternion); if (c.hit > 0 && R() < .25) cube(c.x + (R() - .5), 1.4, c.z - .8, iceC, 1, 5, .12); } for (; ic < 4; ic++) ices[ic].visible = false;
@@ -266,22 +289,23 @@ const View = (() => {
     }
     // részecskék
     for (const p of bits) { p.t -= run || (menu ? dt : 0); p.x += p.vx * run; p.y += p.vy * run; p.z += p.vz * run - mv; p.vy -= 16 * run; if (p.y < .05) { p.y = .05; p.vy *= -.35; p.vx *= .6; p.vz *= .6; } cubes.add(p.x, p.y, p.z, p.s * Math.min(1, p.t * 4), p.c, p.q); }
-    for (const p of puffs) { p.t -= run; const k = clamp(p.t / p.T, 0, 1); p.y += p.vy * run; p.z -= mv; if (p.t > 0) p.kind === 'g' ? glow.add(p.x, p.y, p.z, p.s * (.6 + .4 * k), col.copy(p.c).multiplyScalar(k), cam.quaternion) : smoke.add(p.x, p.y, p.z, p.s * (1 + (1 - k) * p.grow) * Math.min(1, k * 2.5), p.c, cam.quaternion); }
+    for (const p of puffs) { p.t -= run || (menu ? dt : 0); const k = clamp(p.t / p.T, 0, 1); p.y += p.vy * (run || (menu ? dt : 0)); p.z -= mv; if (p.t > 0) p.kind === 'g' ? glow.add(p.x, p.y, p.z, p.s * (.6 + .4 * k), col.copy(p.c).multiplyScalar(k), cam.quaternion) : smoke.add(p.x, p.y, p.z, p.s * (1 + (1 - k) * p.grow) * Math.min(1, k * 2.5), p.c, cam.quaternion); }
     for (const a of [bits, puffs]) for (let i = a.length; i--;) if (a[i].t <= 0) a.splice(i, 1);
     for (let i = stains.length; i--;) { const s = stains[i]; s.z -= mv; if (s.z < -14) stains.splice(i, 1); else { o3.rotation.set(0, 0, 0); decals.add(s.x, .03 + i * .0003, s.z, s.s, s.c, null, 1); } }
     for (const f of flies) { f.t += run; if (f.t < .55) { f.x += f.vx * run; f.y = Math.max(.25, f.y + f.vy * run); f.vy -= 18 * run; f.z -= mv; } else { const k = Math.min(1, run * 9); f.x += (G.x - f.x) * k; f.y += (1 - f.y) * k; f.z += (0 - f.z) * k; } o3.rotation.set(0, t * 8, 0); const q = new T.Quaternion().setFromEuler(o3.rotation); coins.add(f.x, f.y, f.z, 1, gold, q); } for (let i = flies.length; i--;) if (flies[i].t > 1.1) flies.splice(i, 1);
     for (const m of ring) { m.t += run * 2.4; m.visible = m.t < 1; if (m.visible) { m.position.z += mv; m.scale.setScalar(m.r * (.2 + .9 * Math.sqrt(m.t))); m.material.opacity = (1 - m.t) * .8; } }
     const wt = BIOMES[biome].w, f = { dust: [.6, -.15], rain: [-1, -22], snow: [-.9, -2], spore: [.5, .5] }[wt]; for (let i = 0; i < wp.length; i += 3) { wp[i] += (f[0] + Math.sin(t + i) * .4) * dt; wp[i + 1] += f[1] * dt; wp[i + 2] += mv + .2 * dt; if (wp[i + 1] < 0) wp[i + 1] += 14; if (wp[i + 1] > 14) wp[i + 1] -= 14; if (wp[i + 2] > 8) wp[i + 2] -= 50; if (wp[i] > 17) wp[i] -= 34; if (wp[i] < -17) wp[i] += 34; } weather.geometry.attributes.position.needsUpdate = true;
 
-    for (const k in sets) sets[k].end(); for (const q of [...tr, glow, smoke, cubes, decals, coins]) q.end();
+    for (const k in sets) sets[k].end(); for (const q of [...tr, rocketF, boltM, glow, smoke, cubes, decals, coins]) q.end();
     // kamera
     const a = cam.aspect;
-    if (menu) { cam.fov = a < 1 ? 46 : 36; const u = a < 1 ? .13 : 0; cam.position.set(Math.sin(t * .22) * .5, 1.9, a < 1 ? 8.6 : 7.2); cam.lookAt(0, 1.25, -2); cam.setViewOffset(W, H, a < 1 ? 0 : W * .2, H * u, W, H); }
+    if (o.base) { const p = a < 1; cam.fov = p ? 50 : 40; cam.position.set(Math.sin(t * .15) * 1.2, p ? 17 : 9, p ? 25 : 18); cam.lookAt(0, .6, 0); cam.setViewOffset(W, H, p ? 0 : W * .22, p ? H * .2 : 0, W, H); baseG.scale.x = p ? .82 : 1; }
+    else if (menu) { cam.fov = a < 1 ? 46 : 36; const u = a < 1 ? .13 : 0; cam.position.set(Math.sin(t * .22) * .5, 1.9, a < 1 ? 8.6 : 7.2); cam.lookAt(0, 1.25, -2); cam.setViewOffset(W, H, a < 1 ? 0 : W * .2, H * u, W, H); }
     else {
       cam.clearViewOffset(); cx += (G.x * .32 - cx) * Math.min(1, dt * 5); const dist = 16.5, need = 6.1 / dist / a, fov = clamp(2 * Math.atan(need) * 57.3, a > 1 ? 52 : 42, 66), back = a < .5 ? 1.08 : 1; cam.fov = fov; const sh = calm ? 0 : shake;
       cam.position.set(cx + (R() - .5) * sh * .5, 10.2 * back + (R() - .5) * sh * .5, 11.2 * back + (calm ? 0 : kick)); cam.lookAt(cx * .75, .2, a > 1 ? -6.5 : -9.5);
     }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); skyline.position.x = cam.position.x * .9; sky.position.copy(cam.position); ren.render(scene, cam); if (o.measure) tune(dt);
   }
-  return { init, resize, render, fx, project, setBiome, BIOMES, clear() { dead.length = bits.length = puffs.length = stains.length = flies.length = 0; shake = slow = 0; cx = 0; }, get slow() { return slow; }, get mem() { return { ...ren.info.memory }; }, get info() { return { ...ren.info.render, ratio, shadow: sun.castShadow }; }, textReset() { for (const g of gates) for (const s of g.side) s.s = ''; } };
+  return { baseSpot, init, resize, render, fx, project, setBiome, BIOMES, clear() { dead.length = bits.length = puffs.length = stains.length = flies.length = 0; bolts = []; shake = slow = 0; cx = 0; }, get slow() { return slow; }, get mem() { return { ...ren.info.memory }; }, get info() { return { ...ren.info.render, ratio, shadow: sun.castShadow }; }, textReset() { for (const g of gates) for (const s of g.side) s.s = ''; } };
 })();

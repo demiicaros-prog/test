@@ -15,3 +15,11 @@ Indítás: nyisd meg az `index.html` fájlt böngészőben. Internet kell hozzá
 | `test/palyak.js` | Pályaelrendezés-kereső adott nehézséghez: `node test/palyak.js 5 12` |
 
 A haladás a böngésző helyi tárolójában van, eszközök között nem szinkronizál.
+
+## Tartalom
+
+- A csapat létszáma a szám a katonák fölött. Minden megkezdett 10 főt egy katona jelöl, legfeljebb tízen vannak.
+- Hat hős öt szinttel (`HEROES`), pályával vagy érméért nyithatók. A képességük magától indul (`ability`).
+- Befagyott fegyverpár: a kettő közül csak az egyik szerezhető meg (`offer`, `crack`).
+- Napi kihívás: a helyi dátumból számolt pálya és szabály (`daily`, `MODS`).
+- Bázis öt épülettel (`BASE`), az aranybánya legfeljebb 8 óra termését gyűjti.

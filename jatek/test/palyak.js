@@ -4,8 +4,8 @@ const fs = require('fs'), src = fs.readFileSync(__dirname + '/../sim.js', 'utf8'
 for (let l = a; l <= b; l++) {
   const goal = l < 3 ? 1 : l < 5 ? .9 : l < 10 ? .75 : .55; let best = [9];
   for (let c = 0; c < 11 && best[0] > .1; c++) {
-    const m = { exports: {} }; new Function('module', src.replace(/const RESEED = \{[^}]*\}/, `const RESEED = {${l}:${c}}`))(m); const S = m.exports, u = Math.round(l * .8 + 1), N = 12; let w = 0;
-    for (let r = 0; r < N; r++) { S.create(l, { squad: Math.min(20, u + 1), dmg: u, rate: Math.min(20, Math.max(0, u - 2)), nade: Math.min(20, u + 1), loot: 0, gun: l > 12 ? 1 : 0 }, S.HEROES[r % 4].k); for (let i = 0; i < 60 * 240 && S.G.over < .1; i++) { S.pilot(); S.step(1 / 60); S.drain(); } w += S.G.won; }
+    const m = { exports: {} }; new Function('module', src.replace(/const RESEED = \{[^}]*\}/, `const RESEED = {${l}:${c}}`))(m); const S = m.exports, u = Math.round(l * .6), v = Math.round(l * .22), N = 12; let w = 0;
+    for (let r = 0; r < N; r++) { S.create(l, { squad: Math.min(20, u + 1), dmg: u, rate: Math.min(20, Math.max(0, u - 2)), nade: Math.min(20, u + 1), loot: 0, gun: l > 12 ? 1 : 0, bar: v, smith: v, hosp: v, tower: v }, S.HEROES.filter(h => h.at <= l)[r % S.HEROES.filter(h => h.at <= l).length].k); for (let i = 0; i < 60 * 240 && S.G.over < .1; i++) { S.pilot(); S.step(1 / 60); S.drain(); } w += S.G.won; }
     const d = Math.abs(w / N - goal); if (d < best[0]) best = [d, c, w / N];
   }
   console.log(l, best[1], Math.round(best[2] * 100) + '%');

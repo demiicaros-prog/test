@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="hu"><head><meta charset="utf-8">
 <title>Hordakapu</title>
-<meta name="claude:search" content="Hordakapu: 3D zombie survival shooter in Hungarian, played in the browser. Steer a growing squad down ruined highways, pick plus and minus gates, break crates for weapons, choose perks, dodge three kinds of boss, and spend earned coins on upgrades and heroes. Campaign and endless mode, four settings from sunset to snow. The gate runner horde shooter seen in mobile game ads, with no purchases.">
+<meta name="claude:search" content="Hordakapu: 3D zombie survival shooter in Hungarian, played in the browser. Steer a growing squad down ruined highways, pick plus and minus gates, thaw frozen weapons, choose perks, dodge four kinds of boss, build a base, and spend earned coins on upgrades and six heroes. Campaign, daily challenge and endless mode, four settings from sunset to snow. The gate runner horde shooter seen in mobile game ads, with no purchases.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head><body>
 <canvas id="c" aria-label="Hordakapu játéktér"></canvas>
-<div id="vig"></div><div id="ouch"></div><div id="tags"></div><div id="labels"></div><b id="cnt" hidden></b>
+<div id="vig"></div><div id="ouch"></div><div id="tags"></div><div id="bl"></div><div id="labels"></div><b id="cnt" hidden></b>
 
 <div id="hud" hidden>
   <div id="prog"><p><span id="lv"></span><span class="coin" id="got"></span></p><div><i id="bar"></i></div></div>
@@ -25,9 +25,12 @@
     <section id="t-play">
       <div class="row lev"><button id="prev" class="ic" aria-label="Előző pálya"></button><div><b id="pick"></b><span id="biome"></span><span id="st"></span></div><button id="next" class="ic" aria-label="Következő pálya"></button></div>
       <button class="go" id="play">Indulás</button>
-      <div class="three"><button id="o-up" class="tab"></button><button id="o-hero" class="tab"></button><button id="o-end" class="tab"></button></div>
+      <div class="three"><button id="o-up" class="tab"></button><button id="o-hero" class="tab"></button><button id="o-base" class="tab"></button></div>
+      <div class="two"><button id="o-day" class="tab"></button><button id="o-end" class="tab"></button></div>
     </section>
-    <section id="t-up" class="pan" hidden><div class="row"><h2>Fejlesztések</h2><button class="ic back" aria-label="Vissza"></button></div><div id="ups"></div></section>
+    <section id="t-up" class="pan" hidden><div class="row"><h2>Fejlesztések</h2><button class="ic back" aria-label="Vissza"></button></div><div id="ups" class="grid"></div></section>
+    <section id="t-base" class="pan" hidden><div class="row"><h2>Bázis</h2><button class="ic back" aria-label="Vissza"></button></div><button id="collect"></button><div id="blds" class="grid"></div></section>
+    <section id="t-day" class="pan" hidden><div class="row"><h2>Napi kihívás</h2><button class="ic back" aria-label="Vissza"></button></div><div id="dayi"></div><button class="go" id="dayb">Indulás</button></section>
     <section id="t-hero" class="pan" hidden><div class="row"><h2>Hősök</h2><button class="ic back" aria-label="Vissza"></button></div><div id="heroes"></div><button id="wipe">Haladás törlése</button></section>
   </div>
 </div>
