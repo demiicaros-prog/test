@@ -1,0 +1,172 @@
+/* Hordakapu - a modellek kódból épülnek, külső fájl nélkül. Minden figura +z felé néz, talpa y=0. */
+const Models = (() => {
+  const T = THREE;
+  /* Lekerekített doboz */
+  function rbox(w, h, d, r = .05) {
+    if (Math.min(w, h, d) < .13) return new T.BoxGeometry(w, h, d); // apró alkatrésznél a kerekítés nem látszik
+    r = Math.min(r, w / 2, h / 2, d / 2); const g = new T.BoxGeometry(1, 1, 1, 3, 3, 3), p = g.attributes.position, n = g.attributes.normal, S = [w, h, d];
+    for (let i = 0; i < p.count; i++) {
+      const o = [], q = [];
+      for (let k = 0; k < 3; k++) { const c = p.getComponent(i, k), s = Math.sign(c), e = S[k] / 2 - r; o[k] = s * e; q[k] = Math.abs(c) > .4 ? s : 0; }
+      const l = Math.hypot(...q); for (let k = 0; k < 3; k++) { p.setComponent(i, k, o[k] + q[k] / l * r); n.setComponent(i, k, q[k] / l); }
+    }
+    return g;
+  }
+  const ball = (r, a = 12, b = 9) => new T.SphereGeometry(r, a, b);
+  const dome = (r, f = .5) => new T.SphereGeometry(r, 14, 7, 0, Math.PI * 2, 0, Math.PI * f);
+  const cap = (r, l) => new T.CapsuleGeometry(r, l, 2, 7);
+  const cyl = (a, b, h, n = 10) => new T.CylinderGeometry(a, b, h, n);
+  const cone = (r, h, n = 8) => new T.ConeGeometry(r, h, n);
+
+  /* Több alkatrész egy geometriává: csúcsszín + végtag-forgáspont */
+  class Kit {
+    constructor() { this.p = []; this.n = []; this.c = []; this.l = []; this.ix = []; this.limb = [0, 0, 0, 0]; }
+    part(py, pz, k, ph = 0) { this.limb = [py, pz, k, ph]; return this; }
+    body() { this.limb = [0, 0, 0, 0]; return this; }
+    add(g, color, pos = [0, 0, 0], rot = [0, 0, 0], scl = 1, glow = 1) {
+      const m = new T.Matrix4().compose(new T.Vector3(...pos), new T.Quaternion().setFromEuler(new T.Euler(...rot)), Array.isArray(scl) ? new T.Vector3(...scl) : new T.Vector3(scl, scl, scl));
+      const nm = new T.Matrix3().getNormalMatrix(m), c = new T.Color(color), v = new T.Vector3(), P = g.attributes.position, N = g.attributes.normal, base = this.p.length / 3;
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(m); this.p.push(v.x, v.y, v.z); const ao = glow > 1 ? glow : .82 + .18 * Math.min(1, Math.max(0, v.y / 1.2));
+        v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); this.n.push(v.x, v.y, v.z); this.c.push(c.r * ao, c.g * ao, c.b * ao); this.l.push(...this.limb);
+      }
+      if (g.index) for (const i of g.index.array) this.ix.push(base + i); else for (let i = 0; i < P.count; i++) this.ix.push(base + i);
+      return this;
+    }
+    done() {
+      const g = new T.BufferGeometry(), F = (a, n) => new T.Float32BufferAttribute(a, n);
+      g.setAttribute('position', F(this.p, 3)); g.setAttribute('normal', F(this.n, 3)); g.setAttribute('color', F(this.c, 3)); g.setAttribute('aLimb', F(this.l, 4)); g.setIndex(this.ix); return g;
+    }
+  }
+
+  /* ---- Katonák ---- */
+  function soldier(o = {}) {
+    const c = { suit: '#2f6fa3', dark: '#1d3d5c', vest: '#b98d4d', helm: '#f2b632', skin: '#e9b083', ...o }, k = new Kit();
+    for (const s of [-1, 1]) {
+      k.part(.66, 0, s * .75).add(cap(.105, .36), c.dark, [s * .135, .4, 0]).add(rbox(.2, .14, .33, .05), '#1b1a22', [s * .135, .07, .045]).add(rbox(.17, .12, .08, .03), '#57606e', [s * .135, .38, .09]);
+    }
+    k.body().add(rbox(.46, .5, .3, .1), c.suit, [0, .88, 0]).add(rbox(.5, .33, .37, .07), c.vest, [0, .95, 0]).add(rbox(.48, .07, .33, .03), '#26222b', [0, .69, 0]);
+    for (const x of [-.14, 0, .14]) k.add(rbox(.11, .14, .07, .02), '#86622e', [x, .87, .2]);
+    k.add(rbox(.36, .4, .2, .07), c.pack || '#56683a', [0, .97, -.26]).add(cap(.075, .26), c.roll || '#8a744c', [0, 1.2, -.27], [0, 0, Math.PI / 2]);
+    for (const s of [-1, 1]) k.add(ball(.12, 9, 7), c.suit, [s * .28, 1.06, 0]).add(cap(.075, .22), c.suit, [s * .27, .95, .13], [-1.05, 0, s * -.15]).add(cap(.068, .2), c.skin, [s * .15, .9, .33], [-1.45, 0, s * .55]).add(ball(.08, 8, 6), '#2b2730', [s > 0 ? .07 : .02, .92, s > 0 ? .35 : .5]);
+    k.add(cap(.08, .06), c.skin, [0, 1.17, .01]).add(ball(.185, 14, 10), c.skin, [0, 1.35, .01]);
+    for (const s of [-1, 1]) k.add(ball(.03, 6, 5), '#1c1420', [s * .07, 1.35, .18]).add(rbox(.07, .02, .03, .008), '#5b3a22', [s * .07, 1.405, .18], [0, 0, s * -.15]);
+    if (o.hero === 'kapitany') k.add(dome(.215, .5), '#c0322b', [.03, 1.42, -.01], [0, 0, -.28], [1.12, .62, 1.12]).add(rbox(.39, .05, .38, .02), '#2a1c20', [0, 1.42, 0]).add(ball(.04, 6, 5), '#ffd35a', [-.1, 1.46, .17], undefined, 1, 1.6).add(rbox(.56, .75, .03, .01), '#a52a26', [0, .78, -.39], [.14, 0, 0]);
+    else if (o.hero === 'tuzmester') { k.add(dome(.225, .56), '#3a3f47', [0, 1.37, 0]).add(rbox(.3, .1, .08, .03), '#ff9a2e', [0, 1.37, .175], undefined, 1, 1.8).add(rbox(.18, .1, .1, .03), '#2b2f36', [0, 1.26, .17]); for (const s of [-1, 1]) k.add(cap(.095, .36), '#d8442c', [s * .11, 1.02, -.42]).add(cyl(.03, .03, .1), '#ccc', [s * .11, 1.34, -.42]); }
+    else if (o.hero === 'doki') k.add(dome(.205, .5), '#f4f1ea', [0, 1.38, 0]).add(rbox(.3, .12, .1, .04), '#9fd8d4', [0, 1.28, .14]).add(rbox(.13, .04, .02, .008), '#d8322b', [0, 1.49, .175], [-.4, 0, 0]).add(rbox(.04, .13, .02, .008), '#d8322b', [0, 1.49, .175], [-.4, 0, 0]).add(rbox(.2, .06, .02, .01), '#d8322b', [0, .99, -.37]).add(rbox(.06, .2, .02, .01), '#d8322b', [0, .99, -.37]);
+    else if (o.hero === 'vadasz') { k.add(dome(.24, .62), '#4b5b2c', [0, 1.36, -.02]).add(cone(.17, .25, 9), '#4b5b2c', [0, 1.5, -.15], [-.9, 0, 0]).add(rbox(.3, .1, .06, .03), '#26301a', [0, 1.28, .165]); for (let i = 0; i < 9; i++) k.add(cone(.07, .24, 5), i % 2 ? '#6b7c3a' : '#3f4e24', [(i % 3 - 1) * .2, 1.06 - Math.floor(i / 3) * .15, -.37], [-2.5, 0, 0]); }
+    else k.add(dome(.222, .54), c.helm, [0, 1.38, 0]).add(cyl(.235, .245, .04, 16), '#c98b1c', [0, 1.375, .005]).add(rbox(.24, .075, .06, .025), '#31414f', [0, 1.45, .2], [-.25, 0, 0]);
+    return k.done();
+  }
+  /* ---- Fegyverek a katona kezében ---- */
+  const GUNS = [
+    () => new Kit().add(rbox(.07, .09, .3, .02), '#3b414c', [.04, .98, .52]).add(rbox(.06, .15, .08, .02), '#24262d', [.04, .9, .42]),
+    () => new Kit().add(rbox(.08, .12, .42, .02), '#343a45', [.04, .98, .5]).add(rbox(.05, .22, .08, .02), '#1f2228', [.04, .84, .52]).add(cyl(.025, .025, .2), '#8d97a5', [.04, .99, .8], [Math.PI / 2, 0, 0]),
+    () => new Kit().add(rbox(.1, .11, .4, .02), '#8a5226', [.04, .97, .35]).add(cyl(.04, .04, .55), '#5d6674', [.005, 1, .8], [Math.PI / 2, 0, 0]).add(cyl(.04, .04, .55), '#5d6674', [.085, 1, .8], [Math.PI / 2, 0, 0]).add(rbox(.12, .08, .18, .03), '#6e3f1b', [.04, .94, .72]),
+    () => { const k = new Kit().add(rbox(.16, .18, .36, .04), '#3d4653', [.04, .96, .42]).add(rbox(.2, .2, .16, .03), '#5b6a2f', [-.1, .85, .44]); for (let i = 0; i < 5; i++) { const a = i * 1.2566; k.add(cyl(.022, .022, .5, 6), '#98a3b1', [.04 + Math.cos(a) * .055, .97 + Math.sin(a) * .055, .84], [Math.PI / 2, 0, 0]); } return k.add(cyl(.09, .09, .05), '#2a2f38', [.04, .97, 1.04], [Math.PI / 2, 0, 0]); },
+    () => new Kit().add(rbox(.15, .17, .5, .05), '#e6ecf2', [.04, .97, .48]).add(rbox(.17, .05, .4, .02), '#35e0f0', [.04, .97, .5], undefined, 1, 2.4).add(cyl(.05, .07, .22), '#4b5668', [.04, .98, .82], [Math.PI / 2, 0, 0]).add(ball(.055, 8, 6), '#7ff6ff', [.04, .98, .94], undefined, 1, 3)].map(f => f);
+
+  /* ---- Zombik ---- */
+  function eyes(k, y, z, r, dx, col = '#ffd21f') { for (const s of [-1, 1]) k.add(ball(r * 1.7, 8, 6), '#1e1118', [s * dx, y, z - r * .5]).add(ball(r, 7, 5), col, [s * dx, y, z + r * .75], undefined, 1, 3); }
+  function zombie(o) {
+    const c = { skin: '#8fb04a', dk: '#5f7c31', shirt: '#b8473c', pants: '#3e4763', ...o }, k = new Kit(), w = o.w || 1;
+    for (const s of [-1, 1]) {
+      k.part(.72, 0, s * .6).add(cap(.1 * w, .4), c.pants, [s * .14 * w, .44, 0]).add(rbox(.17, .12, .3, .05), s > 0 ? c.dk : '#2d2329', [s * .14 * w, .07, .05]);
+      if (s > 0) k.add(cap(.085, .1), c.skin, [s * .14 * w, .2, 0]);
+    }
+    k.body().add(rbox(.44 * w, .56, .28 * w, .1), c.shirt, [0, .98, .03], [.16, 0, 0]);
+    for (let i = 0; i < 4; i++) k.add(cone(.07, .18, 4), c.shirt, [(-.16 + i * .105) * w, .69, .04], [Math.PI, 0, 0]);
+    if (!o.noWound) { k.add(ball(.12, 8, 6), '#6d1420', [.06, .98, .135 * w], undefined, [1, 1.2, .5]); for (const y of [.94, 1.02]) k.add(rbox(.17, .025, .03, .01), '#e9dcc0', [.06, y, .195 * w]); }
+    for (const s of [-1, 1]) {
+      const a = o.back ? [.7, 0, s * .25] : [-1.25 - s * .12, 0, s * .1], y = 1.14;
+      k.part(y, 0, s * .28, 1).add(ball(.11 * w, 8, 6), c.shirt, [s * .26 * w, y, .05]);
+      const dir = o.back ? [0, -.7, -.55] : [0, -.12 - s * .06, 1];
+      k.add(cap(.07, .2), s > 0 ? c.skin : c.shirt, [s * .27 * w, y + dir[1] * .18, .05 + dir[2] * .18], a).add(cap(.062, .22), c.skin, [s * .27 * w, y + dir[1] * .46, .05 + dir[2] * .46], a);
+      for (let f = -1; f < 2; f++) k.add(cone(.022, .13, 4), c.dk, [s * .27 * w + f * .04, y + dir[1] * .68, .05 + dir[2] * .68], [o.back ? 2.5 : 1.6, 0, 0]);
+    }
+    k.part(1.25, 0, .1, .6).add(cap(.07, .06), c.dk, [0, 1.28, .08]).add(ball(.2, 14, 10), c.skin, [0, 1.47, .12], [.1, 0, .08], [1, 1.08, 1]).add(rbox(.22, .1, .16, .04), c.dk, [0, 1.33, .2]).add(rbox(.17, .055, .03, .01), '#2a0d14', [0, 1.375, .297]);
+    for (let i = 0; i < 4; i++) k.add(cone(.016, .045, 4), '#f1e7c8', [-.06 + i * .04, 1.37, .315], [i % 2 ? 0 : Math.PI, 0, 0]);
+    eyes(k, 1.49, .3, .032, .08);
+    if (o.hair === 'long') k.add(dome(.225, .55), '#3a2030', [0, 1.5, .09]).add(rbox(.38, .42, .12, .05), '#3a2030', [0, 1.34, -.07]);
+    else if (o.hair === 'hood') k.add(dome(.25, .66), c.shirt, [0, 1.47, .07], [-.25, 0, 0]);
+    else if (o.hair === 'cap') k.add(dome(.215, .5), '#3f6b8c', [0, 1.52, .1]).add(rbox(.26, .03, .2, .01), '#2e5069', [0, 1.54, .32]);
+    else if (!o.bald) for (let i = 0; i < 6; i++) k.add(cone(.05, .13, 4), '#33222a', [-.1 + (i % 3) * .1, 1.68 - (i > 2 ? .03 : 0), .1 - (i > 2 ? .11 : 0)], [(i % 2 - .5) * .7, 0, (i % 3 - 1) * -.5]);
+    if (o.extra) o.extra(k, c); return k.done();
+  }
+  const ZOMBIES = {
+    walker: [() => zombie({}), () => zombie({ hair: 'long', shirt: '#8d5fa8', pants: '#514057', skin: '#9bb85e' }), () => zombie({ hair: 'cap', shirt: '#d8a23c', pants: '#5a4634', skin: '#86a848' })],
+    runner: [() => zombie({ hair: 'hood', back: true, shirt: '#d9632b', pants: '#2c2c38', skin: '#c2c98a', dk: '#8d925a', w: .85 })],
+    bomber: [() => zombie({ w: 1.25, shirt: '#57503f', pants: '#3b3436', noWound: true, bald: true, skin: '#c9a14c', dk: '#8f6b2c', extra(k) { k.body().add(ball(.33, 14, 10), '#c9792c', [0, .93, .14]); for (const [x, y, r] of [[0, .95, .13], [.17, 1.06, .07], [-.17, .84, .08], [-.12, 1.1, .05]]) k.add(ball(r, 9, 7), '#ff7a1c', [x, y, .4 - Math.abs(x) * .5], undefined, 1, 3); k.add(cyl(.12, .12, .42), '#c6362a', [0, 1.06, -.27]).add(cyl(.125, .125, .06), '#f0c23a', [0, 1.06, -.27]); } })],
+    spitter: [() => zombie({ shirt: '#3e6a63', pants: '#2e3b44', bald: true, noWound: true, skin: '#7fc25a', dk: '#4c8a3c', extra(k) { k.part(1.25, 0, .1, .6).add(ball(.17, 10, 8), '#a8f046', [0, 1.24, .24], undefined, 1, 1.9); for (const [x, y] of [[-.15, 1.62], [.13, 1.66], [0, 1.69]]) k.add(ball(.07, 7, 6), '#b9ff4f', [x, y, .06], undefined, 1, 1.8); k.body().add(ball(.19, 10, 8), '#6aa84a', [0, 1.1, -.2]); } })],
+    shield: [() => zombie({ shirt: '#2b3448', pants: '#232a3a', bald: true, noWound: true, w: 1.1, extra(k) { k.add(dome(.25, .56), '#2c3a55', [0, 1.5, .1]).add(rbox(.34, .14, .05, .03), '#8fc3d8', [0, 1.47, .33]); k.part(1.14, 0, .1, 1).add(rbox(.82, 1.12, .07, .05), '#46566f', [0, .95, .82]).add(rbox(.66, .2, .03, .01), '#9fd0e4', [0, 1.27, .87]).add(rbox(.62, .13, .03, .01), '#e8e2d2', [0, .95, .87]).add(rbox(.05, 1.0, .03, .01), '#2f3b4f', [.33, .95, .87]).add(rbox(.05, 1.0, .03, .01), '#2f3b4f', [-.33, .95, .87]).add(ball(.07, 7, 5), '#7a1a22', [.2, .7, .86], undefined, [1.6, 1, .3]); } })],
+    brute: [() => {
+      const k = new Kit(), s1 = '#6f9a58', dk = '#47693c';
+      for (const s of [-1, 1]) k.part(.95, 0, s * .5).add(cap(.21, .42), '#454058', [s * .28, .52, 0]).add(rbox(.34, .2, .48, .08), dk, [s * .28, .1, .08]);
+      k.body().add(rbox(1.15, .95, .72, .28), s1, [0, 1.5, .02], [.18, 0, 0]).add(rbox(1.18, .4, .74, .18), '#3e4a63', [0, 1.1, 0]).add(ball(.42, 12, 9), s1, [0, 1.95, -.12], undefined, [1.5, .8, 1]);
+      for (let i = 0; i < 5; i++) k.add(cone(.09, .34, 6), '#e6d9b8', [-.4 + i * .2, 2.24 - Math.abs(i - 2) * .07, -.3], [-.7, 0, 0]);
+      k.add(rbox(.12, 1, .78, .03), '#8b6a3a', [.1, 1.5, .03], [.18, 0, .7]).add(ball(.2, 9, 7), '#7a1622', [-.3, 1.45, .33], undefined, [1, 1, .5]);
+      for (const s of [-1, 1]) { k.part(1.9, 0, s * .4).add(ball(.31, 11, 8), s1, [s * .68, 1.85, .05]).add(cap(.19, .4), s1, [s * .8, 1.45, .18], [-.3, 0, s * .12]).add(cap(.22, .36), s > 0 ? dk : s1, [s * .84, .95, .4], [-.5, 0, 0]).add(rbox(.4, .34, .4, .13), dk, [s * .84, .62, .56]); if (s > 0) for (const y of [1.05, .9]) k.add(new T.TorusGeometry(.24, .04, 6, 12), '#8e98a6', [s * .84, y, .42], [1.05, 0, 0]); }
+      k.part(1.9, 0, .1).add(ball(.27, 12, 9), s1, [0, 2.02, .36]).add(rbox(.36, .18, .26, .06), dk, [0, 1.86, .46]).add(rbox(.27, .07, .03, .01), '#2a0d14', [0, 1.91, .59]); for (const s of [-1, 1]) k.add(cone(.035, .14, 5), '#efe5c6', [s * .1, 1.97, .6]); eyes(k, 2.08, .6, .042, .1, '#ff5a1f'); return k.done();
+    }] };
+  const BOSSES = [
+    () => { // Hentes
+      const k = new Kit(), s1 = '#b98a78', dk = '#865548';
+      for (const s of [-1, 1]) k.part(1.9, 0, s * .45).add(cap(.42, .8), '#3b3340', [s * .62, 1.05, 0]).add(rbox(.7, .38, 1, .15), '#201a20', [s * .62, .19, .15]);
+      k.body().add(ball(1.3, 20, 14), s1, [0, 2.8, 0], undefined, [1.05, 1.08, .92]).add(rbox(1.9, 2.6, .3, .14), '#e4d7c3', [0, 2.35, 1.02], [-.1, 0, 0]).add(rbox(2.5, .22, 2.3, .1), '#4a2f22', [0, 2.0, 0]);
+      for (const [x, y, r] of [[-.4, 2.6, .34], [.35, 2.1, .42], [.1, 3.0, .2], [-.6, 1.7, .22], [.6, 2.9, .16]]) k.add(ball(r, 9, 7), '#8d1820', [x, y, 1.1 + (y - 2.3) * -.06 + .06], undefined, [1, 1.2, .12]);
+      for (const s of [-1, 1]) k.part(3.6, 0, s * .32).add(ball(.55, 12, 9), s1, [s * 1.35, 3.55, 0]).add(cap(.33, .7), s1, [s * 1.62, 2.9, .25], [-.35, 0, s * .15]).add(cap(.36, .55), dk, [s * 1.7, 2.15, .75], [-.8, 0, 0]).add(ball(.4, 10, 8), s1, [s * 1.7, 1.75, 1.15]);
+      k.part(3.6, 0, .32).add(cyl(.09, .09, 1.1), '#5b3a24', [1.7, 1.85, 1.45], [1.2, 0, 0]).add(rbox(.12, 1.25, 1.5, .04), '#bfc8d2', [1.7, 2.35, 2.45], [.25, 0, 0]).add(rbox(.13, .22, 1.5, .03), '#8d1820', [1.7, 1.78, 2.6], [.25, 0, 0]);
+      k.part(3.6, 0, -.32).add(new T.TorusGeometry(.38, .09, 8, 14, 4.6), '#aab3bf', [-1.7, 1.25, 1.35], [0, 1.2, .6]);
+      k.part(3.9, 0, .07).add(ball(.62, 16, 12), s1, [0, 4.35, .2]).add(rbox(.95, .5, .5, .16), dk, [0, 4.0, .5]).add(rbox(.7, .17, .06, .02), '#2a0d14', [0, 4.1, .76]); for (let i = 0; i < 6; i++) k.add(cone(.05, .16, 4), '#f1e7c8', [-.27 + i * .108, 4.1, .8], [i % 2 ? 0 : Math.PI, 0, 0]);
+      k.add(rbox(.72, .42, .2, .08), '#d9c9a8', [0, 4.5, .68]); eyes(k, 4.5, .8, .09, .2, '#ff3b1f'); k.add(dome(.66, .4), '#e9e2d4', [0, 4.5, .15]).add(rbox(1.0, .36, 1.0, .15), '#e9e2d4', [0, 5.05, .12]); return k.done();
+    },
+    () => { // Savköpő
+      const k = new Kit(), s1 = '#5d8f4e', dk = '#3b6138';
+      for (const s of [-1, 1]) for (const z of [-1, 1]) k.part(1.5, z * .5, s * z * .5).add(cap(.26, .7), dk, [s * 1.35, .95, z * .7], [0, 0, s * .6]).add(cap(.18, .6), s1, [s * 1.75, .5, z * .9], [0, 0, s * -.25]).add(cone(.16, .5, 6), '#e6d9b8', [s * 1.85, .15, z * .9 + .15], [1.4, 0, 0]);
+      k.body().add(ball(1.45, 20, 14), s1, [0, 2.1, -.3], undefined, [1.1, .95, 1.15]).add(ball(.95, 16, 12), '#a8f046', [0, 1.85, .75], undefined, 1, 1.5);
+      for (const [x, y, z, r] of [[-.8, 3.1, -.3, .4], [.7, 3.25, -.5, .48], [0, 3.45, -.2, .36], [1.3, 2.5, -.2, .36], [-1.35, 2.4, -.5, .33], [-.3, 3.3, -1, .4]]) k.add(ball(r, 11, 8), '#c4ff57', [x, y, z], undefined, 1, 1.7).add(cyl(r * .9, r * 1.1, .18), dk, [x, y - r * .55, z]);
+      k.part(2.6, .6, .12).add(cap(.42, .5), s1, [0, 3.05, .8], [.5, 0, 0]).add(ball(.62, 16, 12), s1, [0, 3.7, 1.15], undefined, [1.1, .9, 1]).add(rbox(.95, .22, .7, .1), dk, [0, 3.25, 1.5], [.25, 0, 0]).add(ball(.3, 10, 8), '#d3ff6a', [0, 3.45, 1.55], undefined, 1, 2.2);
+      for (let i = 0; i < 6; i++) k.add(cone(.06, .24, 4), '#f1e7c8', [-.35 + i * .14, 3.42, 1.8], [i % 2 ? 0 : Math.PI, 0, 0]); eyes(k, 3.88, 1.62, .1, .26, '#ffea3a'); k.add(ball(.07, 7, 5), '#ffea3a', [0, 4.1, 1.55], undefined, 1, 3); return k.done();
+    },
+    () => { // Bika
+      const k = new Kit(), s1 = '#7b4a3d', dk = '#4b2b29';
+      for (const s of [-1, 1]) for (const z of [-1, 1]) k.part(1.7, z * 1.0, s * z * .85).add(cap(.3, .7), dk, [s * .72, 1.0, z * 1.05]).add(cyl(.27, .33, .34, 9), '#191319', [s * .72, .18, z * 1.05]);
+      k.body().add(ball(1.15, 18, 13), s1, [0, 2.3, .55], undefined, [1.15, 1.15, 1.1]).add(ball(.95, 16, 12), s1, [0, 2.0, -.95], undefined, [1, .95, 1.2]).add(ball(.7, 12, 9), dk, [0, 3.2, .4], undefined, [1.1, .7, 1.1]);
+      for (let i = 0; i < 6; i++) k.add(cone(.16, .55, 6), '#e6d9b8', [(i % 2 - .5) * .4, 3.55 - i * .17, .6 - i * .42], [-.5, 0, (i % 2 - .5) * -.5]);
+      for (const [x, y, z] of [[1.1, 2.2, .9], [-1.15, 2.5, .3], [.8, 1.9, -1.2]]) k.add(ball(.3, 9, 7), '#9a1f22', [x, y, z], undefined, [.5, 1, 1.2]);
+      for (const x of [-1, 1]) k.add(cyl(.07, .07, .9, 6), '#9aa4b2', [x * .6, 3.0, -.5], [-.6, 0, x * -.4]);
+      k.part(2.3, 1.2, .1).add(ball(.68, 15, 11), s1, [0, 2.3, 1.75], undefined, [1, 1, 1.05]).add(rbox(.72, .55, .7, .2), dk, [0, 1.95, 2.3]).add(new T.TorusGeometry(.17, .045, 7, 12), '#f0c23a', [0, 1.78, 2.68]);
+      for (const s of [-1, 1]) k.add(ball(.07, 6, 5), '#150d10', [s * .16, 2.02, 2.65]).add(cyl(.16, .2, .6, 9), '#d8c9a3', [s * .8, 2.65, 1.75], [0, 0, s * -1.35]).add(cyl(.09, .16, .6, 9), '#efe3c0', [s * 1.25, 2.85, 1.9], [.3, 0, s * -.6]).add(cone(.09, .55, 9), '#fff6da', [s * 1.42, 3.3, 2.1], [.45, 0, s * -.1]);
+      eyes(k, 2.5, 2.33, .09, .27, '#ff3b1f'); k.part(2.2, -2, .5).add(cap(.07, .9), dk, [0, 1.75, -2.15], [.3, 0, 0]).add(ball(.16, 7, 5), '#191319', [0, 1.2, -2.3]); return k.done();
+    }];
+
+  /* ---- Tárgyak, díszlet ---- */
+  const P = {
+    box: () => { const k = new Kit().add(rbox(1.5, 1.3, 1.3, .06), '#c48a45', [0, .68, 0]); for (const y of [.12, 1.24]) k.add(rbox(1.62, .17, 1.42, .03), '#8b5a26', [0, y, 0]); for (const s of [-1, 1]) for (const z of [-1, 1]) k.add(rbox(.17, 1.3, .17, .03), '#8b5a26', [s * .73, .68, z * .63]); return k.add(rbox(1.5, .15, .05, .02), '#9b682e', [0, .68, .67], [0, 0, .65]).done(); },
+    cage: () => { const k = new Kit().add(rbox(1.5, .16, 1.3, .04), '#3c4656', [0, .08, 0]).add(rbox(1.5, .14, 1.3, .04), '#3c4656', [0, 1.95, 0]); for (let i = 0; i < 5; i++) for (const z of [-1, 1]) k.add(cyl(.035, .035, 1.8, 6), '#8f9bab', [-.68 + i * .34, 1, z * .6]); for (const s of [-1, 1]) for (let i = 1; i < 4; i++) k.add(cyl(.035, .035, 1.8, 6), '#8f9bab', [s * .7, 1, -.6 + i * .3]); return k.done(); },
+    bomb: () => { const k = new Kit(); for (const [x, z] of [[-.38, 0], [.38, .05], [0, -.55]]) k.add(cyl(.34, .34, 1.05, 14), '#d23a28', [x, .54, z]).add(cyl(.355, .355, .07, 14), '#7e1d15', [x, .3, z]).add(cyl(.355, .355, .07, 14), '#7e1d15', [x, .8, z]).add(cyl(.3, .3, .04, 14), '#8e2a20', [x, 1.08, z]).add(rbox(.3, .26, .05, .02), '#ffcf3d', [x, .55, z + .33], undefined, 1, 1.3); return k.done(); },
+    car(col = '#a6452f') {
+      const k = new Kit().add(rbox(1.9, .62, 4.2, .2), col, [0, .62, 0]).add(rbox(1.62, .6, 2.1, .22), col, [0, 1.15, -.15]).add(rbox(1.66, .4, 1.5, .08), '#1f2530', [0, 1.18, -.15]).add(rbox(1.35, .42, 2.16, .08), '#1f2530', [0, 1.17, -.15]).add(rbox(1.96, .2, 4.28, .08), '#2a2529', [0, .38, 0]);
+      for (const s of [-1, 1]) { for (const z of [-1, 1]) k.add(cyl(.36, .36, .26, 12), '#17151b', [s * .87, .35, z * 1.3], [0, 0, Math.PI / 2]); k.add(rbox(.34, .16, .06, .03), '#d9d2b8', [s * .65, .7, 2.1]); } return k.add(rbox(.8, .03, .9, .01), '#5c2b20', [.3, .945, 1.4]).done();
+    },
+    truck: () => { const k = new Kit().add(rbox(2.4, 2.4, 5.2, .1), '#5d6b52', [0, 2, -1]).add(rbox(2.2, 1.9, 1.7, .2), '#7a5a3a', [0, 1.5, 2.6]).add(rbox(1.9, .7, .2, .05), '#1c222b', [0, 1.95, 3.4]); for (const s of [-1, 1]) for (const z of [-2.8, -1.6, 2.5]) k.add(cyl(.5, .5, .4, 12), '#17151b', [s * 1.05, .5, z], [0, 0, Math.PI / 2]); for (const z of [-3, -1.7, -.4, .9]) k.add(rbox(2.46, 2.3, .1, .02), '#47533f', [0, 2, z]); return k.done(); },
+    lamp: () => new Kit().add(cyl(.07, .11, 6, 7), '#4a4f5c', [0, 3, 0]).add(cyl(.05, .05, 1.7, 6), '#4a4f5c', [.8, 5.95, 0], [0, 0, Math.PI / 2 - .12]).add(rbox(.7, .12, .28, .04), '#2f333d', [1.6, 6.02, 0]).add(rbox(.5, .05, .2, .02), '#ffdf9a', [1.6, 5.94, 0], undefined, 1, 3).done(),
+    tree: () => { const k = new Kit().add(cyl(.12, .28, 2.6, 7), '#4b3430', [0, 1.3, 0], [0, 0, .06]); for (const [x, y, z, a, b, l] of [[.5, 3, 0, 0, -.7, 1.6], [-.5, 2.9, .2, .2, .8, 1.5], [0, 3.4, -.2, -.3, .05, 1.8], [.1, 2.4, .5, .9, 0, 1.1], [1.0, 3.9, 0, 0, -.2, 1], [-1.0, 3.7, .2, .1, .3, 1]]) k.add(cyl(.03, .1, l, 5), '#4b3430', [x, y, z], [a, 0, b]); return k.done(); },
+    pine: () => { const k = new Kit().add(cyl(.16, .22, 1, 7), '#4b3628', [0, .5, 0]); [[1.5, 2, 1.7], [1.2, 1.8, 2.8], [.85, 1.6, 3.8], [.5, 1.2, 4.7]].forEach(([r, h, y]) => k.add(cone(r, h, 9), '#2c5a4a', [0, y, 0]).add(cone(r * .72, h * .6, 9), '#e8f1f7', [0, y + h * .215, 0])); return k.done(); },
+    rock: () => new Kit().add(new T.DodecahedronGeometry(.8, 0), '#8a7266', [0, .35, 0], [.3, .5, 0], [1.3, .8, 1]).add(new T.DodecahedronGeometry(.45, 0), '#77625a', [.9, .2, .3], [1, .2, 0]).done(),
+    barrier: () => { const k = new Kit().add(rbox(2.3, .5, .5, .1), '#b9b2a8', [0, .28, 0]).add(rbox(2.3, .5, .26, .08), '#cdc6bb', [0, .7, 0]); for (let i = 0; i < 4; i++) k.add(rbox(.28, .24, .03, .01), '#d5452f', [-.85 + i * .57, .72, .135], [0, 0, -.35]); return k.done(); },
+    rail: () => new Kit().add(rbox(.07, .28, 4, .03), '#a8adb5', [0, .72, 0]).add(rbox(.1, .05, 4, .02), '#7f858f', [0, .72, 0]).add(rbox(.13, .9, .13, .03), '#6b707b', [0, .42, 1.2]).done(),
+    tent: () => new Kit().add(cone(2.2, 2.1, 4), '#6d7a4a', [0, 1.05, 0], [0, Math.PI / 4, 0], [1.3, 1, .9]).add(cone(.8, 1.4, 3), '#2b2a22', [0, .65, 1.05], [0, 0, 0], [1, 1, .4]).add(rbox(.8, .5, .6, .04), '#8a6a35', [2.3, .25, .9]).done(),
+    tank: () => new Kit().add(cyl(1.9, 1.9, 4.4, 18), '#8d8f86', [0, 4.4, 0]).add(cone(2.1, 1, 18), '#a3452f', [0, 7.1, 0]).add(cyl(1.95, 1.95, .3, 18), '#a3452f', [0, 3.2, 0]).add(cyl(.1, .1, 2.6, 6), '#55514c', [1.2, 1.2, 1.2]).add(cyl(.1, .1, 2.6, 6), '#55514c', [-1.2, 1.2, 1.2]).add(cyl(.1, .1, 2.6, 6), '#55514c', [1.2, 1.2, -1.2]).add(cyl(.1, .1, 2.6, 6), '#55514c', [-1.2, 1.2, -1.2]).done(),
+    sign: () => new Kit().add(cyl(.08, .08, 3, 6), '#565c68', [-1, 1.5, 0]).add(cyl(.08, .08, 3, 6), '#565c68', [1, 1.5, 0]).add(rbox(3, 1.3, .1, .05), '#2e7350', [0, 3, 0]).add(rbox(2.8, 1.1, .03, .01), '#3a8c63', [0, 3, .05]).add(rbox(1.5, .14, .03, .01), '#f2efe2', [-.35, 3.2, .08]).add(rbox(1, .14, .03, .01), '#f2efe2', [-.6, 2.85, .08]).add(cone(.22, .4, 3), '#f2efe2', [.95, 3.02, .08], [0, 0, -1.57], [1, 1, .15]).done(),
+    house(seed, h, wall, snow) {
+      const r = Sim.rng(seed), k = new Kit(), w = 7 + r() * 2, d = 7, H = h;
+      k.add(rbox(w, H, d, .08), wall, [0, H / 2, 0]).add(rbox(w + .4, .35, d + .4, .08), '#5a4b4c', [0, H * .62, 0]);
+      const bw = w * (.35 + r() * .25), bh = 1.5 + r() * 2.5; k.add(rbox(bw, bh, d * .8, .08), wall, [-w / 2 + bw / 2, H + bh / 2, 0]).add(rbox(w * .25, bh * .5, d * .5, .08), wall, [w * .3, H + bh * .25, 0]);
+      for (let i = 0; i < 4; i++) k.add(cyl(.05, .05, 1.4, 4), '#3c3338', [(-.05 + i * .11) * w, H + .5, d * .3], [(r() - .5) * .7, 0, (r() - .5) * .7]);
+      if (snow) k.add(rbox(w + .3, .3, d + .3, .12), '#eef5fa', [0, H + .1, 0]).add(rbox(bw + .2, .3, d * .8 + .2, .12), '#eef5fa', [-w / 2 + bw / 2, H + bh + .1, 0]);
+      for (let y = 1.6; y < H - 1; y += 2.1) for (let i = 0; i < 4; i++) { const q = r(), lit = q < .14, x = (-.375 + i * .25) * w; if (q > .93) continue; k.add(rbox(1, 1.25, .08, .02), lit ? '#ffb64a' : '#242635', [x, y, d / 2 + .02], undefined, 1, lit ? 2 : 1); if (q > .7) k.add(rbox(1.2, .16, .08, .02), '#8a6238', [x, y + .1, d / 2 + .1], [0, 0, (r() - .5) * .8]); for (const s of [-1, 1]) { const z = (-.375 + i * .25) * d, l2 = r() < .12; k.add(rbox(.08, 1.25, .95, .02), l2 ? '#ffb64a' : '#242635', [s * (w / 2 + .02), y, z], undefined, 1, l2 ? 2 : 1); } }
+      for (let i = 0; i < 5; i++) k.add(new T.DodecahedronGeometry(.5 + r() * .6, 0), wall, [(r() - .5) * w, .2, d / 2 + .6 + r()], [r() * 3, r() * 3, 0]); return k.done();
+    } };
+  return { Kit, soldier, GUNS, ZOMBIES, BOSSES, P, rbox, ball, cyl };
+})();

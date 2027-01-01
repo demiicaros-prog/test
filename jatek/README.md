@@ -1,0 +1,16 @@
+# Hordakapu
+
+Böngészős 3D zombis túlélő lövöldözős játék. Azt adja, amit a mobilos hirdetések ígérnek: kapuk, növekvő csapat, horda, főellenség. Nincs benne vásárlás, reklám vagy regisztráció.
+
+Indítás: nyisd meg az `index.html` fájlt böngészőben. Internet kell hozzá (a Three.js 0.160.0 és a betűtípus CDN-ről töltődik).
+
+| Fájl | Mi van benne |
+|---|---|
+| `sim.js` | Játéklogika és minden hangolható érték (fegyverek, zombik, fejlesztések, pályák) |
+| `models.js` | A 3D modellek, kódból építve |
+| `view.js` | Megjelenítés, helyszínek, effektek, kamera |
+| `audio.js` | Hangok és zene, szintetizálva |
+| `main.js` | Felület, mentés, irányítás, főciklus |
+| `test/kampany.js` | Egyensúlyteszt: `node test/kampany.js 30` |
+
+A haladás a böngésző helyi tárolójában van, eszközök között nem szinkronizál.
