@@ -206,8 +206,9 @@ const Sim = (() => {
       const z0 = s.z; s.z += 62 * dt; s.x += s.vx * dt;
       if (s.z > 58 || Math.abs(s.x) > HALF + 1) { s.dead = 1; continue; }
       for (const q of G.gates) {
-        if (q.used || q.z < z0 - .3 || q.z > s.z + .3) continue; const h = s.x < 0 ? q.a : q.b;
-        if (h.op === '+') { h.p += s.d; h.hit = .09; const need = (5 + G.dist * .11) * G.hard, cap = h.v0 + 5 + Math.abs(h.v0) * .7; while (h.p >= need) { h.p -= need; if (h.v < cap) { h.v++; if (h.v === 0) h.v = 1; emit('tick', { x: s.x, z: q.z }); } } s.dead = 1; }
+        if (q.used || s.q === q.id || q.z < z0 - .3 || q.z > s.z + .3) continue; s.q = q.id; // a lövedék átmegy a kapun, de egy kaput csak egyszer növel
+        const h = s.x < 0 ? q.a : q.b;
+        if (h.op === '+') { h.p += s.d; h.hit = .09; const need = (5 + G.dist * .11) * G.hard, cap = h.v0 + 5 + Math.abs(h.v0) * .7; while (h.p >= need) { h.p -= need; if (h.v < cap) { h.v++; if (h.v === 0) h.v = 1; emit('tick', { x: s.x, z: q.z }); } } }
       }
       if (s.dead) continue;
       for (const c of G.crates) if (!c.dead && Math.abs(c.x - s.x) < .95 && c.z > z0 - .5 && c.z < s.z + .5) { crack(c, s.d); s.dead = 1; break; }
