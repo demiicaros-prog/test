@@ -18,7 +18,7 @@ A haladás a böngésző helyi tárolójában van, eszközök között nem szink
 
 ## Tartalom
 
-- A csapat létszáma a szám a katonák fölött. Minden megkezdett 10 főt egy katona jelöl, legfeljebb tízen vannak.
+- A csapat létszáma a szám a katonák lábánál. Minden megkezdett 10 főt egy katona jelöl, legfeljebb tízen vannak.
 - Hat hős öt szinttel (`HEROES`), pályával vagy érméért nyithatók. A képességük magától indul (`ability`).
 - Befagyott fegyverpár: a kettő közül csak az egyik szerezhető meg (`offer`, `crack`).
 - Napi kihívás: a helyi dátumból számolt pálya és szabály (`daily`, `MODS`).

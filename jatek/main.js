@@ -18,7 +18,7 @@ const mined = () => save.up.mine && save.t0 ? Math.floor(S.income(save.up.mine) 
 const streak = () => save.day >= today() - 1 ? save.streak : 0, dayPrize = () => Math.round((250 + save.lvl * 25) * (1 + Math.min(10, save.day === today() ? streak() - 1 : streak()) * .1) / 10) * 10;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 
-let mode = 'load', G, acc = 0, last = 0, keys = {}, tab = 'play', tick = 0, paid = false, hintT = 0;
+let mode = 'load', G, acc = 0, last = 0, keys = {}, tab = 'play', tick = 0, paid = false, hintT = 0, cntZ = 0;
 const idle = () => ({ foes: [], gates: [], crates: [], shots: [], spots: [], n: 8, x: 0, vx: 0, dist: 0, hero: save.hero, gun: 0, warn: null, bomb: null });
 
 /* ---- Felület ---- */
@@ -137,7 +137,7 @@ function frame(now) {
   View.render(G, e * (run ? slow : 1), { base: mode === 'menu' && tab === 'base' ? save.up : null, menu: mode === 'menu' || mode === 'load', run, measure: run });
   tagUi(mode === 'play');
   if (mode === 'play') {
-    const r = S.radius(G.n), [a, b] = View.project(G.x, 2.1, r * .8); $('cnt').textContent = G.n; $('cnt').style.setProperty('--p', (G.n >= 100 ? 100 : (G.n - 1) % 10 * 10 + 10) + '%'); $('cnt').hidden = G.n < 1; $('cnt').style.transform = `translate(${a}px,${b}px) translate(-50%,-100%)`; if (++tick % 4 === 0) hud(); hint(e);
+    const back = Math.min(...S.POS.slice(0, Math.max(1, S.men(G.n))).map(p => p[1])); cntZ += (back - .75 - cntZ) * Math.min(1, e * 8); let [a, b] = View.project(G.x, 0, cntZ); const nd = $('nade'); b = Math.min(b, innerHeight - 58); if (b + 58 > nd.offsetTop) a = Math.min(a, nd.offsetLeft - 8 - $('cnt').offsetWidth / 2); $('cnt').textContent = G.n; $('cnt').style.setProperty('--p', (G.n >= 100 ? 100 : (G.n - 1) % 10 * 10 + 10) + '%'); $('cnt').hidden = G.n < 1; $('cnt').style.transform = `translate(${a}px,${b}px) translate(-50%,0)`; if (++tick % 4 === 0) hud(); hint(e);
     if (G.choose) perks(); else if (G.over > (G.won ? 2.4 : 1.5)) finish();
   }
 }
