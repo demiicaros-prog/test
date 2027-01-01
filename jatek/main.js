@@ -37,24 +37,31 @@ function hud() {
   $('lv').textContent = G.endless ? num(G.dist) + ' m' : G.l + '. pálya'; $('got').textContent = num(G.coins); $('bar').style.width = (G.endless ? G.dist % 405 / 4.05 : clamp(G.dist / G.len * 100, 0, 100)) + '%'; $('gunn').textContent = S.GUNS[G.gun].n;
   $('perks').textContent = [...Object.entries(G.perks).filter(([k]) => k !== 'squad' && k !== 'armor').map(([k, n]) => S.PERKS[k].n + (n > 1 ? ' ×' + n : '')), ...(G.armor > 0 ? ['Páncél: ' + G.armor] : [])].join(', ');
   const c = Math.min(1, G.charge / S.CHARGE); $('nade').className = c >= 1 ? 'hot' : ''; $('ring').style.strokeDasharray = c * 100 + ' 100'; $('nadet').textContent = c >= 1 ? 'Gránát' : '';
-  const b = G.foes.find(f => f.k === 'boss'); $('bossbar').hidden = !b; if (b) { $('bossn').textContent = S.BOSSES[b.b]; $('bossh').style.width = clamp(b.hp / b.max * 100, 0, 100) + '%'; }
+  const b = G.foes.find(f => f.k === 'boss') || G.foes.find(f => f.k === 'elite' && f.z < 75); $('bossbar').hidden = !b; if (b) { $('bossn').textContent = b.k === 'elite' ? 'Óriás' : b.sh ? 'Lődd a kristályokat!' : S.BOSSES[b.b] + (b.mad ? ' dühöng!' : ''); $('bossh').style.background = b.sh ? '#4dff9a' : ''; $('bossh').style.width = clamp(b.hp / b.max * 100, 0, 100) + '%'; }
 }
 function say(s, x, z, c, y = 2.6) { const [a, b] = View.project(x, y, z), e = document.createElement('b'); e.textContent = s; e.style.cssText = `left:${clamp(a, 60, innerWidth - 60)}px;top:${b}px;color:${c}`; $('labels').append(e); setTimeout(() => e.remove(), 1000); while ($('labels').children.length > 14) $('labels').firstChild.remove(); }
 let ouch; function events(list) {
   for (const e of list) {
     if (e.t === 'gain') say('+' + e.n, e.x, 0, '#8ff2ff'); else if (e.t === 'lose') { if (e.n > 1) say('-' + e.n, e.x, 0, '#ff8a70'); $('ouch').className = 'on'; clearTimeout(ouch); ouch = setTimeout(() => $('ouch').className = '', 70); try { if (e.n > 2) navigator.vibrate?.(40); } catch { } }
-    else if (e.t === 'gun') say(S.GUNS[e.g].n + '!', e.x, e.z, '#ffd84d'); else if (e.t === 'boss') { say(S.BOSSES[e.b] + ' közeledik!', 0, 12, '#ff8a70', 5); Sound.mood(2); } else if (e.t === 'bossdead' && G.endless) { Sound.mood(1); View.setBiome((biomeOf(1) + G.bossKills) % View.BIOMES.length); } else if (e.t === 'armor') say('Páncél', e.x ?? G.x, 0, '#e2ecf5');
+    else if (e.t === 'gun') say(S.GUNS[e.g].n + '!', e.x, e.z, '#ffd84d'); else if (e.t === 'boss') { say(S.BOSSES[e.b] + ' közeledik!', 0, 12, '#ff8a70', 5); Sound.mood(2); } else if (e.t === 'bossdead' && G.endless) { Sound.mood(1); View.setBiome((biomeOf(1) + G.bossKills) % View.BIOMES.length); } else if (e.t === 'elite') say('Óriás közeledik!', 0, 12, '#ff8a70', 5); else if (e.t === 'mad') say(S.BOSSES[e.b] + ' dühöng!', 0, 10, '#ff5a40', 5); else if (e.t === 'unshield') say('Most lődd!', 0, 12, '#8dffbf', 5); else if (e.t === 'armor') say('Páncél', e.x ?? G.x, 0, '#e2ecf5');
   }
 }
 /* Tippek: mindegyik egyszer, akkor, amikor szükség van rá */
+const near = k => G.obs.some(o => o.k === k && o.z < 50);
 const HINTS = [
+  [64, () => near('wall'), 'Fal! Csak az egyik oldalon lehet átmenni, kövesd a nyilat.'],
+  [128, () => near('saw'), 'Fűrész! Figyeld a mozgását, és menj el mellette.'],
+  [256, () => near('spike'), 'Tüskék! Menj át a résen.'],
+  [512, () => near('split'), 'Elágazás: a nehezebb oldalon nagyobb a jutalom.'],
+  [1024, () => G.gates.some(q => q.hid && q.z < 50), 'A rejtett kapu csak közelről mutatja meg az értékét.'],
+  [2048, () => G.foes.some(f => f.sh), 'Pajzsa van! Előbb lődd szét a három kristályt.'],
   [1, () => G.t > .4, 'Húzd balra vagy jobbra a csapatot. A lövés automatikus.'],
   [2, () => G.gates.some(q => q.z < 50), 'Menj át a pluszos kapun. Ha lövöd a kaput, nő az értéke.'],
   [4, () => G.crates.some(c => c.k === 'gun' && c.z < 55), 'Lődd szét a ládát: jobb fegyver van benne. Ne menj neki!'],
   [8, () => G.foes.filter(f => f.z < 40).length > 9 && G.charge >= S.CHARGE, 'Tele a gránát. Nyomd meg a gombot vagy a szóközt.'],
   [16, () => !!G.warn, 'A piros sávból menj ki, mielőtt betelik!'],
   [32, () => G.spots.length > 0, 'A zöld körbe sav fog csapódni. Kerüld ki!']];
-function hint(dt) { if (hintT > 0) { hintT -= dt; if (hintT <= 0) $('hint').hidden = true; return; } for (const [b, f, s] of HINTS) if (!(save.seen & b) && f()) { save.seen |= b; store(); $('hint').textContent = s; $('hint').hidden = false; hintT = b > 8 ? 2.5 : 4; break; } }
+function hint(dt) { if (hintT > 0) { hintT -= dt; if (hintT <= 0) $('hint').hidden = true; return; } for (const [b, f, s] of HINTS) if (!(save.seen & b) && f()) { save.seen |= b; store(); $('hint').textContent = s; $('hint').hidden = false; hintT = b > 8 && b < 64 ? 2.5 : 3.5; break; } }
 
 function start(l, endless) { Sound.wake(); Sound.mood(1); if (!endless) save.pick = l; View.clear(); View.setBiome(endless ? 0 : biomeOf(l)); G = S.create(l, save.up, save.hero, { endless }); mode = 'play'; keys = {}; acc = 0; paid = false; hintT = 0; store(); ui(); hud(); }
 function menu() { Sound.mood(0); mode = 'menu'; tab = 'play'; View.clear(); G = idle(); ui(); }

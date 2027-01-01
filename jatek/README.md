@@ -12,5 +12,6 @@ Indítás: nyisd meg az `index.html` fájlt böngészőben. Internet kell hozzá
 | `audio.js` | Hangok és zene, szintetizálva |
 | `main.js` | Felület, mentés, irányítás, főciklus |
 | `test/kampany.js` | Egyensúlyteszt: `node test/kampany.js 30` |
+| `test/palyak.js` | Pályaelrendezés-kereső adott nehézséghez: `node test/palyak.js 5 12` |
 
 A haladás a böngésző helyi tárolójában van, eszközök között nem szinkronizál.
