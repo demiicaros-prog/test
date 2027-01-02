@@ -82,8 +82,9 @@ const View = (() => {
 
     // figurák
     sets.soldier = new Crowd(Models.soldier(), 90); for (const h of S.HEROES) sets[h.k] = new Crowd(Models.soldier({ hero: h.k, ...({ kapitany: { suit: '#36507a', vest: '#7c3430' }, tuzmester: { suit: '#c8662a', dark: '#5e3a28', vest: '#3c3a3e' }, doki: { suit: '#eef0ea', dark: '#5e8c94', vest: '#d6ded9', pack: '#d6ded9' }, vadasz: { suit: '#5f6f38', dark: '#3a4426', vest: '#6e5a34' }, raketas: { suit: '#7a5a2e', dark: '#4a3a22', vest: '#56683a', pack: '#4a4f3a' }, szikra: { suit: '#4a3f86', dark: '#2b2657', vest: '#2f8fa8', pack: '#333a5e' } })[h.k] }), 4);
+    for (const [k, c] of Object.entries({ gren: { suit: '#5f6f38', dark: '#3a4426', vest: '#7a5a34' }, sani: { suit: '#e8ebe6', dark: '#7f9aa0', vest: '#cfd8d4' }, pajzs: { suit: '#3a5580', dark: '#22304a', vest: '#4d6a94' }, lang: { suit: '#a5502a', dark: '#4a2a1e', vest: '#3c3a3e' }, dron: { suit: '#4a5a72', dark: '#2b3547', vest: '#5d6f8a' } })) sets[k] = new Crowd(Models.soldier({ hero: k, ...c }), 6);
     Models.GUNS.forEach((f, i) => sets['gun' + i] = new Crowd(f().done(), 70)); for (const k in Models.ZOMBIES) Models.ZOMBIES[k].forEach((f, i) => sets[k + i] = new Crowd(f(), k === 'brute' ? 24 : 110)); Models.BOSSES.forEach((f, i) => sets['boss' + i] = new Crowd(f(), 3));
-    for (const [k, n] of [['box', 8], ['cage', 8], ['bomb', 8], ['block', 50], ['arrow', 10], ['arrowL', 10], ['divider', 40], ['signs', 6], ['saw', 8], ['spikes', 60], ['totem', 4], ['wave', 80], ['cleaver', 10]]) sets[k] = new Crowd(Models.P[k](), n);
+    for (const [k, n] of [['box', 8], ['cage', 8], ['bomb', 8], ['block', 50], ['arrow', 10], ['arrowL', 10], ['divider', 40], ['signs', 6], ['saw', 8], ['spikes', 60], ['totem', 4], ['wave', 80], ['cleaver', 10], ['drone', 3]]) sets[k] = new Crowd(Models.P[k](), n);
 
     const soft = tex(canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.35, 'rgba(255,255,255,.55)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }));
     const blob = tex(canvas(128, 128, g => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.283, r = 34 + Math.sin(i * 2.6) * 9 + Math.sin(i * 5.1) * 6; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.fill(); for (let i = 0; i < 12; i++) { const a = R() * 6.28, r = 45 + R() * 16; g.beginPath(); g.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 2 + R() * 4, 0, 7); g.fill(); } }));
@@ -162,12 +163,12 @@ const View = (() => {
   let ms = 16, frames = 0;
   function tune(dt) { ms += (dt * 1000 - ms) * .04; if (++frames < 110) return; if (ms > 25) { frames = 0; if (ratio > .55) { ratio -= .2; resize(); } else if (sun.castShadow) sun.castShadow = false; } }
 
-  const tintOf = (f, cold) => { const a = Math.sin(f.s * 7) * .12, b = Math.sin(f.s * 13) * .1; return cold > 0 ? col.setRGB(.55, .8, 1.5) : col.setRGB(1 + a, 1 + a * .6 + b * .5, 1 - b); };
+  const tintOf = (f, cold) => { const a = Math.sin(f.s * 7) * .12, b = Math.sin(f.s * 13) * .1; return f.ice > 0 ? col.setRGB(.5, 1.1, 2) : f.burn > 0 ? col.setRGB(1.9, .8, .45) : cold > 0 ? col.setRGB(.55, .8, 1.5) : col.setRGB(1 + a, 1 + a * .6 + b * .5, 1 - b); };
   const zset = f => f.k === 'elite' ? 'brute0' : f.k === 'boss' ? 'boss' + (f.b || 0) : f.k + (f.k === 'walker' ? Math.floor(f.s * 10) % 3 : 0);
   function cube(x, y, z, c, n, sp = 5, s = .14) { for (let i = 0; i < n && bits.length < 300; i++) bits.push({ x: x + (R() - .5) * .4, y, z: z + (R() - .5) * .4, vx: (R() - .5) * sp, vy: 1 + R() * sp, vz: (R() - .5) * sp, c, t: .5 + R() * .6, s: s * (.5 + R()), q: new T.Quaternion().random() }); }
   const C = s => new T.Color(s), gut = C('#7fa82e'), blood = C('#8d1a22'), wood = C('#a8713a'), fire = C('#ff8a24'), hotC = C('#ffe3a0'), smk = C('#3a3236'), acid = C('#a6f02a'), gold = C('#ffc93a'), cyan = C('#5ff0ff'), spirit = C('#4dff9a'), red = C('#ff4a32'), dust = C('#c7b3a0');
   /* Lövedékek kinézete fegyverenként: test színe, fény színe és mérete, fény eltolása, torkolattűz, becsapódás */
-  const white = C('#ffffff'), menT = []; let menN = 0; // belépő katonák és a múltkor látott számuk
+  let dronePos = null; const frozenC = C('#9fe2ff'), white = C('#ffffff'), menT = []; let menN = 0; // belépő katonák és a múltkor látott számuk
   const LOOK = [
     { c: C('#ffd23f'), g: C('#5a3a06'), s: 1.15, back: .1, mz: C('#ffb13d'), ms: .7, hs: .55 },
     { c: C('#ff8a2a'), g: C('#5c2406'), s: 1, back: .7, mz: C('#ff8a24'), ms: .6, hs: .5 },
@@ -175,7 +176,7 @@ const View = (() => {
     { c: C('#fff2a0'), g: C('#7a5606'), s: 1.05, back: 1, mz: C('#ffe14a'), ms: 1.2, hs: .8 },
     { c: C('#9ffcff'), g: C('#0a6a86'), s: 1.35, back: 0, mz: C('#35e0f0'), ms: 1.1, hs: 1.3 }];
   const WAVE = [C('#ff5a2a'), C('#8ee62a'), C('#ff9a3a'), C('#4dff9a')], aimC = C('#a01c10'), iceC = C('#bfeeff');
-  const critC = C('#ff2a6a'), critG = C('#8a0a34'), iceG = C('#1c4f8a'), fireG = C('#8a3206'), brass = C('#d9a23a');
+  const critC = C('#ff2a6a'), critG = C('#8a0a34'), iceG = C('#1c4f8a'), fireG = C('#8a3206'), brass = C('#d9a23a'), grenC = C('#4f7040'), nadeC = { frag: fire, mega: fire, clus: gold, ice: cyan, nap: red };
   function puff(x, y, z, s, c, t, kind, vy = 0, grow = 1) { if (puffs.length < 300) puffs.push({ x, y, z, s, c, t, T: t, kind, vy, grow }); }
   function stain(x, z, s, c) { if (stains.length > 80) stains.shift(); stains.push({ x, z, s, c, r: R() * 6 }); }
   function boomAt(x, z, r, c1 = fire) { puff(x, 1, z, r * 2.3, hotC, .18, 'g'); puff(x, 1, z, r * 1.8, c1, .4, 'g', 1); for (let i = 0; i < 7; i++) puff(x + (R() - .5) * r, .6 + R(), z + (R() - .5) * r, r * .5 + R() * r * .4, c1, .25 + R() * .25, 'g', 3); for (let i = 0; i < 6; i++) puff(x + (R() - .5) * r, .8, z + (R() - .5) * r, r * .7, smk, .9 + R() * .5, 's', 2.4, 1.2); cube(x, .5, z, c1, 10, 11, .16); const q = ring.find(q => q.t >= 1) || ring[0]; q.t = 0; q.r = r * 1.5; q.position.set(x, .12, -z); stain(x, z, r * 1.5, smk); }
@@ -203,6 +204,11 @@ const View = (() => {
       else if (e.t === 'mad') { shake = .7; for (let i = 0; i < 12; i++) puff(e.x + (R() - .5) * 3, 1 + R() * 4, e.z, 2, red, .5 + R() * .4, 'g', 3); } else if (e.t === 'reveal') { for (let i = 0; i < 10; i++) puff((R() - .5) * 9, 1.5, e.z, 1.6, gold, .3, 'g', 2); }
       else if (e.t === 'raise' || e.t === 'shield' || e.t === 'unshield') { for (let i = 0; i < 16; i++) puff(e.x === undefined ? (R() - .5) * 6 : e.x + (R() - .5) * 7, R() * 2, (e.z ?? 20) + (R() - .5) * 5, 1.5, spirit, .5 + R() * .5, 'g', 4); }
       else if (e.t === 'wave') { shake = Math.max(shake, .4); for (let i = 0; i < 10; i++) puff(e.x + (R() - .5) * 6, .4, e.z - 1, 2, dust, .5, 's', 2); }
+      else if (e.t === 'freeze') { const q = ring.find(m => m.t >= 1) || ring[0]; for (let i = 0; i < 26; i++) puff(e.x + (R() - .5) * 10, R() * 2.5, e.z + (R() - .5) * 14, 1.8, cyan, .4 + R() * .6, 'g', 1.5); cube(e.x, .5, e.z, iceC, 26, 10, .2); }
+      else if (e.t === 'zap') { const d = dronePos || [e.x0 + 1, 2.9, e.z0]; bolts.push({ p: [[d[0], d[2] + .4], [e.x, e.z]], w: .07, t: .1, T: .1, c: C('#7dff9a') }); puff(e.x, 1.2, e.z, .7, spirit, .1, 'g'); }
+      else if (e.t === 'guard') puff(e.x, 1, e.z + .6, 1.8, cyan, .3, 'g', 1);
+      else if (e.t === 'revive') { for (let i = 0; i < 30; i++) puff(e.x + (R() - .5) * 5, R() * 2, (R() - .5) * 5, 1.6, spirit, .6 + R() * .6, 'g', 5); shake = .4; }
+      else if (e.t === 'slow') { for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; puff(G.x + Math.cos(a) * 2, .2, Math.sin(a) * 2, 1.1, cyan, .45, 'g', 2); } }
       else if (e.t === 'melt') { cube(e.x, 1, e.z, iceC, 12, 5, .18); puff(e.x, 1, e.z, 3, smk, .5, 's', 2); }
       else if (e.t === 'bolt') { bolts.push({ p: e.p, zig: 1, w: .13, t: .28, T: .28, c: C('#8fe9ff') }); for (const q of e.p.slice(1)) puff(q[0], 1.2, q[1], 2, cyan, .25, 'g'); }
       else if (e.t === 'snipe') { bolts.push({ p: [[e.x0, 1], [e.x, e.z]], w: .16, t: .3, T: .3, c: C('#ffd84d') }); puff(e.x, 1.4, e.z, 3, hotC, .2, 'g'); }
@@ -211,14 +217,17 @@ const View = (() => {
     }
   }
   /* A bázis nézete: az épület modellje a szintjétől függ */
-  const SPOT = { mine: [-5.6, -1.6, .35], bar: [-.2, -3.3, 0], hosp: [5.4, -1.8, -.35], smith: [-4.3, 3, .3], tower: [4.6, 2.9, -.2] };
+  const SPOT = { bar: [-2.1, -3.3, .1], tower: [3.2, -3.5, -.15], smith: [-5.1, 2, .4], hosp: [5.1, 2, -.4] };
   function drawBase(G, up) {
-    if (!bases.fence) for (const k of ['fence', 'fire']) { const m = bases[k] = new T.Mesh(Models.BASE[k](), propMat); m.castShadow = m.receiveShadow = true; if (k === 'fire') m.position.set(0, 0, 1.2); baseG.add(m); }
-    for (const k in SPOT) { const l = up[k] || 0, [x, z, ry] = SPOT[k]; let m = bases[k]; if (!m || m.l !== l) { if (m) { baseG.remove(m); m.geometry.dispose(); } m = bases[k] = new T.Mesh(l ? Models.BASE[k](l) : Models.BASE.site(), propMat); m.castShadow = m.receiveShadow = true; m.position.set(x, 0, z); m.rotation.y = ry; m.l = l; m.pop = m.was === undefined ? 1 : 0; baseG.add(m); if (bases.seen) { m.pop = 0; for (let i = 0; i < 16; i++) puff(x + (R() - .5) * 3, .5 + R() * 2, -z + (R() - .5) * 2, 1.6, dust, .5 + R() * .3, 's', 2, 1); } } m.pop = Math.min(1, m.pop + .04); const s = 1.08 * (1 + Math.sin(m.pop * 3.14) * .18); m.scale.set(s, s * (.6 + .4 * m.pop), s); } bases.seen = 1;
-    glow.add(0, .5, -1.2, 2.4 + Math.sin(t * 13) * .3, fire, cam.quaternion); if (R() < .3) puff((R() - .5) * .4, .5, -1.2, .7, fire, .5, 'g', 3); if (up.smith && R() < .12) puff(-3.5, 3.4, -2.3, .9, smk, 1.5, 's', 2.2, 1.3); if (up.mine && R() < .05) puff(-5.6 + R() * 2 - 1, 1.5, 1.2, .5, gold, .5, 'g', 1);
-    const n = Math.min(8, 2 + (up.bar || 0)); sets[G.hero].add(.9, 0, -3, -.1, 1.25, t * 1.5, .04); for (let i = 0; i < n; i++) { const walk = i > 2, a = walk ? t * .25 + i * 1.3 : i * 1.5 + 2.2, r = walk ? 3 + i % 2 * .5 : 1.5; sets.soldier.add(Math.cos(a) * r, 0, -1.2 + Math.sin(a) * r * .8, walk ? Math.atan2(-Math.sin(a), -Math.cos(a)) : Math.atan2(-Math.cos(a), Math.sin(a)), 1, t * (walk ? 7 : 1.5) + i, walk ? .7 : .05); }
+    if (!bases.fence) for (const k of ['fence', 'fire', 'tent']) { const m = bases[k] = new T.Mesh((Models.BASE[k] || Models.P[k])(), propMat); if (k === 'tent') { m.position.set(-6.9, 0, -2); m.rotation.y = .6; m.scale.setScalar(.6); } m.castShadow = m.receiveShadow = true; if (k === 'fire') m.position.set(0, 0, 1.2); baseG.add(m); }
+    for (const k in SPOT) { const l = S.blevel(k, up), [x, z, ry] = SPOT[k]; let m = bases[k]; if (!m || m.l !== l) { if (m) { baseG.remove(m); m.geometry.dispose(); } m = bases[k] = new T.Mesh(Models.BASE[k](l), propMat); m.castShadow = m.receiveShadow = true; m.position.set(x, 0, z); m.rotation.y = ry; m.l = l; m.pop = m.was === undefined ? 1 : 0; baseG.add(m); if (bases.seen) { m.pop = 0; for (let i = 0; i < 16; i++) puff(x + (R() - .5) * 3, .5 + R() * 2, -z + (R() - .5) * 2, 1.6, dust, .5 + R() * .3, 's', 2, 1); } } m.pop = Math.min(1, m.pop + .04); const s = 1.08 * (1 + Math.sin(m.pop * 3.14) * .18); m.scale.set(s, s * (.6 + .4 * m.pop), s); } bases.seen = 1;
+    glow.add(0, .5, -1.2, 2.4 + Math.sin(t * 13) * .3, fire, cam.quaternion); if (R() < .3) puff((R() - .5) * .4, .5, -1.2, .7, fire, .5, 'g', 3); if (R() < .12) puff(SPOT.smith[0] + .7, 3.9, -SPOT.smith[1] + 1, .9, smk, 1.5, 's', 2.2, 1.3);
+    const U = S.UNITS.filter(k => up[k] > 0), n = Math.min(9, 4 + U.length); sets[G.hero].add(.9, 0, -3, -.1, 1.25, t * 1.5, .04); for (let i = 0; i < n; i++) { const walk = i > 2, a = walk ? t * .25 + i * 1.3 : i * 1.5 + 2.2, r = walk ? 3 + i % 2 * .5 : 1.5; (sets[U[i]] || sets.soldier).add(Math.cos(a) * r, 0, -1.2 + Math.sin(a) * r * .8, walk ? Math.atan2(-Math.sin(a), -Math.cos(a)) : Math.atan2(-Math.cos(a), Math.sin(a)), 1, t * (walk ? 7 : 1.5) + i, walk ? .7 : .05); }
   }
-  const baseSpot = (k, l) => project(SPOT[k][0] * baseG.scale.x, l ? { mine: 2.9, bar: 3.2 + l * .05, hosp: 1.35 * (1 + Math.floor(l / 4)) + 1.5, smith: 3.3, tower: 4.7 + l * .17 }[k] : 1.6, -SPOT[k][1]);
+  const TOP = { bar: l => 3.2 + l * .05, hosp: l => 1.35 * (1 + Math.floor(l / 4)) + 1.5, smith: () => 3.3, tower: l => 4.7 + l * .17 };
+  const baseSpot = (k, up) => project(SPOT[k][0] * baseG.scale.x, TOP[k](S.blevel(k, up)), -SPOT[k][1]);
+  const baseHit = (px, py) => { let b = null, bd = Math.max(70, W * .13); for (const k in SPOT) { const [x, y] = project(SPOT[k][0] * baseG.scale.x, 1.3, -SPOT[k][1]), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; b = k; } } return b; };
+  const bc = { p: new T.Vector3, l: new T.Vector3, ox: 0, oy: 0, on: false };
   const pv = new T.Vector3;
   function project(x, y, z) { pv.set(x, y, -z).project(cam); return [(pv.x * .5 + .5) * W, (-pv.y * .5 + .5) * H]; }
 
@@ -234,15 +243,15 @@ const View = (() => {
 
     road.visible = !o.base; baseG.visible = !!o.base; for (const p of props) p.m.visible = !o.base;
     // csapat
-    const n = S.men(G.n), moving = v > .5, lean = clamp((G.vx || 0) * .02, -.25, .25);
+    const n = S.men(G.n), special = S.squadOf(G.n, G.up || {}), moving = v > .5, lean = clamp((G.vx || 0) * .02, -.25, .25);
     if (o.base) drawBase(G, o.base);
     else if (menu) {
-      const A = [[0, 0], [-.95, .7], [.95, .75], [-1.8, 1.7], [1.8, 1.65], [0, 1.9], [-.9, 2.7], [1, 2.8]];
-      A.forEach(([x, z], i) => { const br = Math.sin(t * 2 + i) * .012, ry = -x * .12 + Math.sin(t * .5 + i * 2) * .06; (i ? sets.soldier : sets[G.hero]).add(x, br, z, ry, i ? 1 : 1.12, t * 1.5 + i, .04); sets['gun' + Math.min(4, 1)].add(x, br, z, ry, i ? 1 : 1.12, 0, 0); });
+      const menuU = S.UNITS.filter(k => G.up?.[k] > 0), A = [[0, 0], [-.95, .7], [.95, .75], [-1.8, 1.7], [1.8, 1.65], [0, 1.9], [-.9, 2.7], [1, 2.8]];
+      A.forEach(([x, z], i) => { const br = Math.sin(t * 2 + i) * .012, ry = -x * .12 + Math.sin(t * .5 + i * 2) * .06; (i ? sets[menuU[i - 1]] || sets.soldier : sets[G.hero]).add(x, br, z, ry, i ? 1 : 1.12, t * 1.5 + i, .04); sets['gun' + Math.min(4, 1)].add(x, br, z, ry, i ? 1 : 1.12, 0, 0); });
       for (let i = 0; i < 40; i++) { const r = S.rng(i + 50), s = r() * 9, k = ['walker', 'walker', 'walker', 'runner', 'brute', 'shield'][i % 6], z = 62 - ((t * .9 + r() * 42) % 42) * .9 + 2; sets[zset({ k, s })].add((r() - .5) * 15, 0, z, Math.sin(t + s) * .2, CZ[k], t * 3 + s, .8, 0, 0, tintOf({ s })); }
     } else for (let i = 0; i < n; i++) {
       const p = S.POS[i], ph = t * 11 + i * 1.7, x = G.x + p[0] * (G.sq ?? 1), z = p[1], amp = moving || Math.abs(G.vx) > 1 ? 1 : .08, hero = i === 0, ry = Math.PI - lean, pop = (menT[i] = Math.min(1, (menT[i] || 0) + dt * 4)), sc = (hero ? 1.32 : 1.15) * (1 + Math.sin(pop * 3.14) * .35);
-      (hero ? sets[G.hero] : sets.soldier).add(x, 0, z, ry, sc, ph, amp, 0, 0); sets['gun' + G.gun].add(x, Math.abs(Math.cos(ph)) * .07 * amp, z, ry, sc);
+      (hero ? sets[G.hero] : sets[special[i - 1]] || sets.soldier).add(x, 0, z, ry, sc, ph, amp, 0, 0); const sp = special[i - 1]; if (sp === 'dron') { dronePos = [x + 1.1, 2.9 + Math.sin(t * 3) * .15, z + .6]; sets.drone.add(...dronePos, Math.PI - Math.sin(t * 2) * .2, 1.15); } if (sp === 'lang' && G.flame) for (let j = 0; j < 3; j++) { const q = R(), L = 2 + q * (8 + G.up.lang); puff(x + (G.x - x) * q + (R() - .5) * q * 3.4, 1.1 + R() * q, z + L, 1 + q * 2, R() < .35 ? hotC : fire, .16 + q * .12, 'g', 2); } sets['gun' + G.gun].add(x, Math.abs(Math.cos(ph)) * .07 * amp, z, ry, sc);
     }
     if (!menu) { for (; menN < n; menN++) { menT[menN] = 0; puff(G.x + S.POS[menN][0], 1, S.POS[menN][1], 2.4, cyan, .35, 'g', 2); } for (; menN > n; menN--) { const p = S.POS[menN - 1]; dead.push({ set: 'soldier', x: G.x + p[0], z: p[1], y: 0, s: 1.15, sd: 0, rx: 0, vr: (R() < .5 ? -1 : 1) * 4, vz: -1, vy: 3 + R() * 2, ry: Math.PI + (R() - .5), vx: (R() - .5) * 6, t: 1 }); } } else menN = 0;
     // zombik
@@ -266,7 +275,9 @@ const View = (() => {
     for (const w of G.waves || []) if (w.wait <= 0) { const c = WAVE[w.b]; for (let x = -4.6; x <= 4.7; x += .95) if (Math.abs(x - w.g) > 2) { sets.wave.add(x, Math.sin(t * 20 + x * 3) * .1, w.z, 0, 1, 0, 0, 0, 0, col.copy(c)); if (R() < .25) puff(x, .8, w.z, 1.3, c, .2, 'g', 2); } }
     for (const b of G.blades || []) if (b.wait <= 0) { if (b.k === 'cleavers') sets.cleaver.add(b.x, .2, b.z, t * 18, 1.1); else if (b.k === 'rocks') cubes.add(b.x, 1, b.z, 1.3, dust, o3.quaternion.setFromEuler(new T.Euler(t * 9, t * 5, 0)).clone()); else { glow.add(b.x, 1, b.z, 2.6, acid, cam.quaternion); glow.add(b.x, 1, b.z, 1.1, hotC, cam.quaternion); } if (!b.did) glow.add(b.aim, .2, .3, 2.2, aimC, cam.quaternion); }
     const bm = G.beam; beam.visible = !!bm; if (bm) { const on = bm.wait <= 0, w = on ? 1.5 + Math.sin(t * 40) * .15 : .18 + Math.sin(t * 30) * .08; beam.position.set(bm.x, .7, -6); beam.scale.set(w, on ? 1.2 : .15, 30); beam.material.opacity = on ? .75 : .5; if (on) for (let i = 0; i < 5; i++) glow.add(bm.x, .8, -4 + i * 5, 3.4, acid, cam.quaternion); glow.add(bm.x, 1, 20, on ? 5 : 2, acid, cam.quaternion); }
-    for (const q of G.rockets || []) if (q.t > 0) { const k = q.t, x = q.x0 + (q.x - q.x0) * k, y = 1.5 + Math.sin(k * 3.14) * 3.5 - k, z = q.z * k; o3.rotation.set(Math.cos(k * 3.14) * .7, 0, 0); rocketF.add(x, y, z, 1.3, white, new T.Quaternion().setFromEuler(o3.rotation)); puff(x, y, z - .4, .9, fire, .18, 'g'); puff(x, y, z - .6, .6, smk, .35, 's', 1.5); }
+    for (const q of G.fires || []) { for (let i = 0; i < 4; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * q.r; puff(q.x + Math.cos(a) * r, .4 + R() * .5, q.z + Math.sin(a) * r * 1.2, 1.3 + R() * 1.3, R() < .3 ? hotC : fire, .25 + R() * .2, 'g', 4); } if (R() < .4) puff(q.x + (R() - .5) * 5, 1.6, q.z, 1.8, smk, .8, 's', 2, 1.5); glow.add(q.x, .3, q.z, q.r * 2.6, fireG, cam.quaternion); }
+    for (const q of G.rockets || []) if (q.g && q.t > 0) { const k = q.t, z0 = q.z0 || 0, x = q.x0 + (q.x - q.x0) * k, y = (q.z0 ? .6 : 1.2) + Math.sin(k * 3.14) * (q.z0 ? 2.4 : 4), z = z0 + (q.z - z0) * k; cubes.add(x, y, z, .34, grenC, o3.quaternion.setFromEuler(new T.Euler(t * 12, t * 7, 0)).clone()); glow.add(x, y, z, .8, fireG, cam.quaternion); }
+    for (const q of G.rockets || []) if (!q.g && q.t > 0) { const k = q.t, x = q.x0 + (q.x - q.x0) * k, y = 1.5 + Math.sin(k * 3.14) * 3.5 - k, z = q.z * k; o3.rotation.set(Math.cos(k * 3.14) * .7, 0, 0); rocketF.add(x, y, z, 1.3, white, new T.Quaternion().setFromEuler(o3.rotation)); puff(x, y, z - .4, .9, fire, .18, 'g'); puff(x, y, z - .6, .6, smk, .35, 's', 1.5); }
     for (const b of bolts) { b.t -= dt; const c = col.copy(b.c).multiplyScalar(clamp(b.t / b.T, 0, 1)); for (let i = 1; i < b.p.length; i++) { const p = b.p[i - 1], q = b.p[i], n = b.zig ? 4 : 1; let x0 = p[0], z0 = p[1]; for (let j = 1; j <= n; j++) { const e = j < n ? .7 : 0, x1 = p[0] + (q[0] - p[0]) * j / n + (R() - .5) * e, z1 = p[1] + (q[1] - p[1]) * j / n + (R() - .5) * e, l = Math.hypot(x1 - x0, z1 - z0); o3.rotation.set(0, -Math.atan2(x1 - x0, z1 - z0), 0); const Q = o3.quaternion.clone(); boltM.add((x0 + x1) / 2, 1.2, (z0 + z1) / 2, b.w, c, Q, b.w, l); x0 = x1; z0 = z1; } } } bolts = bolts.filter(b => b.t > 0);
     if (G.rush > 0) for (let i = 0; i < n; i++) glow.add(G.x + S.POS[i][0], .3, S.POS[i][1], 1.9, fireG, cam.quaternion);
     const sb = G.foes.find(f => f.sh); bubble.visible = !!sb; if (sb) { bubble.position.set(sb.x, 2.8, -sb.z); bubble.rotation.y = t; bubble.material.opacity = .2 + Math.sin(t * 4) * .06; }
@@ -280,7 +291,7 @@ const View = (() => {
     const w2 = !!G.warn && G.warn.x2 !== undefined; lane2.visible = lane2Fill.visible = w2; if (w2) for (const [a, b] of [[lane2, lane], [lane2Fill, laneFill]]) { a.position.copy(b.position); a.position.x = G.warn.x2; a.scale.copy(b.scale); a.material.opacity = b.material.opacity; }
     spots.forEach((g, i) => { const s = G.spots[i]; g.visible = !!s; if (!s) return; const k = 1 - s.t / s.T; g.position.set(s.x, .07, 0); g.scale.setScalar(s.follow ? s.r + 1.5 : s.r); // a célkereszt a csapat körül is látszódjon
       g.fill.scale.setScalar(Math.max(.01, k)); g.children.forEach((m, j) => m.material.color.set((s.red === 1 ? ['#ff2a1a', '#ff3a22', '#ffb0a0'] : s.red === 2 ? ['#2aff8a', '#4dff9a', '#c8ffe0'] : ['#a4f02a', '#c8ff3a', '#eaff9a'])[j])); if (s.follow) return; const y = 1.5 + (s.boss ? 2 : 0) * (1 - k) + Math.sin(k * 3.14) * 5, x = s.fx + (s.x - s.fx) * k, z = s.fz * (1 - k); glow.add(x, y, z, s.boss ? 2 : 1.3, acid, cam.quaternion); glow.add(x, y, z, .6, hotC, cam.quaternion); });
-    bomb.visible = !!G.bomb; if (G.bomb) { const b = G.bomb; bomb.position.set(b.x0 + (b.x - b.x0) * b.t, 1 + Math.sin(b.t * 3.14) * 5, -b.z * b.t); bomb.rotation.x = t * 12; glow.add(bomb.position.x, bomb.position.y, -bomb.position.z, .9, red, cam.quaternion); }
+    bomb.visible = !!G.bomb; if (G.bomb) { const b = G.bomb; bomb.position.set(b.x0 + (b.x - b.x0) * b.t, 1 + Math.sin(b.t * 3.14) * 5, -b.z * b.t); bomb.rotation.x = t * 12; glow.add(bomb.position.x, bomb.position.y, -bomb.position.z, 1.3, nadeC[G.nt] || red, cam.quaternion); }
     // lövedékek
     const frost = G.perks?.frost, hot = G.perks?.boom; for (const s of G.shots) {
       const k = s.c ? 1.7 : 1, L = LOOK[s.g]; tr[s.g].add(s.x, 1, s.z, k, s.c ? critC : L.c, null, k, s.g === 4 ? k * (1 + Math.sin(t * 40 + s.x * 9) * .25) : 1);
@@ -298,8 +309,11 @@ const View = (() => {
 
     for (const k in sets) sets[k].end(); for (const q of [...tr, rocketF, boltM, glow, smoke, cubes, decals, coins]) q.end();
     // kamera
-    const a = cam.aspect;
-    if (o.base) { const p = a < 1; cam.fov = p ? 50 : 40; cam.position.set(Math.sin(t * .15) * 1.2, p ? 17 : 9, p ? 25 : 18); cam.lookAt(0, .6, 0); cam.setViewOffset(W, H, p ? 0 : W * .22, p ? H * .2 : 0, W, H); baseG.scale.x = p ? .82 : 1; }
+    const a = cam.aspect; if (!o.base) bc.on = false;
+    if (o.base) { // áttekintés, vagy ráközelítés a kiválasztott épületre
+      const p = a < 1, q = SPOT[o.sel], sx = baseG.scale.x = p ? .82 : 1, sw = Math.sin(t * .2), P = q ? [q[0] * sx + sw * .6 + (q[0] > 0 ? -1.2 : 1.2), o.sel === 'tower' ? 6.5 : 5.2, q[1] + (p ? 11.5 : 9.5)] : [sw * 1.2, p ? 18 : 10, p ? 26 : 18], L = q ? [q[0] * sx, o.sel === 'tower' ? 2.6 : 1.5, q[1]] : [0, .6, 0], ox = q && !p ? W * .2 : 0, oy = q && p ? H * .24 : 0;
+      const k = bc.on ? 1 - Math.exp(-dt * 6) : 1; bc.on = true; bc.p.lerp(v3.set(...P), k); bc.l.lerp(v3.set(...L), k); bc.ox += (ox - bc.ox) * k; bc.oy += (oy - bc.oy) * k; cam.fov = p ? 50 : 40; cam.position.copy(bc.p); cam.lookAt(bc.l); cam.setViewOffset(W, H, bc.ox, bc.oy, W, H);
+    }
     else if (menu) { cam.fov = a < 1 ? 46 : 36; const u = a < 1 ? .13 : 0; cam.position.set(Math.sin(t * .22) * .5, 1.9, a < 1 ? 8.6 : 7.2); cam.lookAt(0, 1.25, -2); cam.setViewOffset(W, H, a < 1 ? 0 : W * .2, H * u, W, H); }
     else {
       cam.clearViewOffset(); cx += (G.x * .32 - cx) * Math.min(1, dt * 5); const dist = 16.5, need = 6.1 / dist / a, fov = clamp(2 * Math.atan(need) * 57.3, a > 1 ? 52 : 42, 66), back = a < .5 ? 1.08 : 1; cam.fov = fov; const sh = calm ? 0 : shake;
@@ -307,5 +321,5 @@ const View = (() => {
     }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); skyline.position.x = cam.position.x * .9; sky.position.copy(cam.position); ren.render(scene, cam); if (o.measure) tune(dt);
   }
-  return { baseSpot, init, resize, render, fx, project, setBiome, BIOMES, clear() { dead.length = bits.length = puffs.length = stains.length = flies.length = 0; bolts = []; shake = slow = 0; cx = 0; }, get slow() { return slow; }, get mem() { return { ...ren.info.memory }; }, get info() { return { ...ren.info.render, ratio, shadow: sun.castShadow }; }, textReset() { for (const g of gates) for (const s of g.side) s.s = ''; } };
+  return { baseSpot, baseHit, init, resize, render, fx, project, setBiome, BIOMES, clear() { dead.length = bits.length = puffs.length = stains.length = flies.length = 0; bolts = []; shake = slow = 0; cx = 0; }, get slow() { return slow; }, get mem() { return { ...ren.info.memory }; }, get info() { return { ...ren.info.render, ratio, shadow: sun.castShadow }; }, textReset() { for (const g of gates) for (const s of g.side) s.s = ''; } };
 })();

@@ -19,7 +19,10 @@ A haladás a böngésző helyi tárolójában van, eszközök között nem szink
 ## Tartalom
 
 - A csapat létszáma a szám a katonák lábánál. Minden megkezdett 10 főt egy katona jelöl, legfeljebb tízen vannak.
-- Hat hős öt szinttel (`HEROES`), pályával vagy érméért nyithatók. A képességük magától indul (`ability`).
+- Bázis négy épülettel (`BASE`), minden fejlesztés ezekben van (`UPS`, `b` az épület, `g` a menüpont). A régi mentést a `convert` alakítja át.
+- Hat hős öt szinttel (`HEROES`), a képességük magától indul (`ability`).
+- Öt különleges katona (`UNITS`, `units`), a hős mögött sorban jelennek meg, 10 főnként eggyel több.
+- Öt gránátfajta (`NADES`, `burst`), egyszerre egy van kiválasztva.
+- Lassítás (`slowOn`): pályánként egy keret, részletekben is elhasználható.
 - Befagyott fegyverpár: a kettő közül csak az egyik szerezhető meg (`offer`, `crack`).
 - Napi kihívás: a helyi dátumból számolt pálya és szabály (`daily`, `MODS`).
-- Bázis öt épülettel (`BASE`), az aranybánya legfeljebb 8 óra termését gyűjti.
