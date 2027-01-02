@@ -8,9 +8,10 @@ const star = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3
 const num = n => Math.floor(n).toLocaleString('hu-HU');
 
 /* ---- Mentés ---- */
-const KEY = 'hordakapu2', clean = () => ({ lvl: 1, pick: 1, coins: 0, up: Object.fromEntries(S.UPS.map(u => [u.k, 0])), hero: 'kapitany', stars: {}, best: 0, hl: {}, own: {}, nt: 'frag', parts: [0, 0, 0, 0], sum: -1, sp: 0, v: 3, back: 0, day: 0, streak: 0, snd: true, mus: true, tut: {}, tutOn: true, spd: 100 });
+const KEY = 'hordakapu2', clean = () => ({ lvl: 1, pick: 1, coins: 0, up: Object.fromEntries(S.UPS.map(u => [u.k, 0])), hero: 'kapitany', stars: {}, best: 0, hl: {}, own: {}, nt: 'frag', parts: [0, 0, 0, 0], kb: [0, 0, 0, 0], sum: -1, sp: 0, v: 3, back: 0, day: 0, streak: 0, snd: true, mus: true, tut: {}, tutOn: true, spd: 100 });
 let save = clean();
 const merge = o => { if (o?.up && !o.parts) { o = { ...o, parts: [0, 0, 0, 0] }; for (const l in o.stars || {}) o.parts[(l - 1) % 4] = Math.min(S.PARTS, o.parts[(l - 1) % 4] + 1); } // a korábban teljesített pályák főellenségei is számítanak
+  if (o?.up && !o.kb) o = { ...o, kb: [...o.parts] }; // korábban nem számolta: legalább ennyiszer győzte le
   if (o?.up && !o.tut) { o = { ...o, tut: {} }; for (const t of TUT) if (t.at && t.at < S.CATA && t.at < (o.lvl || 1)) o.tut[t.k] = 1; } // aki már túl van rajta, annak nem kell
   if (o?.up) save = { ...save, ...o, up: { ...save.up, ...o.up } }; if (o?.up && o.v !== 3) convert(); };
 /* Régi mentés: a megszűnt dupla fejlesztések és az aranybánya ára visszajár */
@@ -52,7 +53,7 @@ const dots = (l, m) => `<i class="lvl">${Array.from({ length: m }, (_, i) => `<i
 const card = (id, n, l, max, d, c, o) => `<div class="hc${o.pick ? '' : ' solo'}"><button id="h-${id}" data-k="${id}" class="${o.sel ? 'sel' : o.own ? 'own' : ''}" ${o.pick && o.own ? '' : 'disabled'}><div class="top">${pic(id, o.own ? '' : 'lock')}<b>${n}${o.own && max ? dots(l, max) : ''}</b></div><span>${d}</span></button>${max ? `<button id="b-${id}" data-b="${id}" class="up" ${c === Infinity || save.coins < c ? 'disabled' : ''}>${c === Infinity ? 'Kész' : o.own ? 'Fejlesztés' : 'Megnyitás'}${c === Infinity ? '' : `<em class="coin">${num(c)}</em>`}${o.at || ''}</button>` : ''}</div>`;
 /* Idézhető főellenségek: a darabokból összegyűlt állapot */
 const partBar = (b, n = save.parts[b]) => `<u style="--p:${n / S.PARTS * 100}%"></u>`;
-const sumCard = b => { const n = save.parts[b], own = n >= S.PARTS; return card('b' + b, S.BOSSES[b], 0, 0, `${S.SUMMONS[b].d}.${own ? '' : `<br>${S.SUMMONS[b].p}: ${n}/${S.PARTS}` + partBar(b)}`, 0, { pick: 1, own, sel: save.sum === b }); };
+const sumCard = b => { const n = save.parts[b], own = n >= S.PARTS; return card('b' + b, S.BOSSES[b], 0, 0, `<strong>Legyőzve: ${num(save.kb[b])} alkalommal</strong><br>${S.SUMMONS[b].p}: ${n}/${S.PARTS}${own ? ', idézhető' : ''}${partBar(b)}<br>${S.SUMMONS[b].d}.`, 0, { pick: 1, own, sel: save.sum === b }); };
 function bldUi() {
   const B = S.BASE.find(b => b.k === sel), g = B.g[grp]; $('bn').textContent = B.n; $('chips').innerHTML = B.g.length > 1 ? B.g.map((n, i) => `<button data-i="${i}" class="${i === grp ? 'sel' : ''}">${n}</button>`).join('') : '';
   const U = S.UPS.filter(u => u.b === sel && u.g === g), price = u => save.up[u.k] < u.max ? S.cost(u, save.up[u.k]) : Infinity, sums = g === 'Idézés', col = g === 'Hősök' || sums || U[0].open; $('list').className = col ? 'col' : 'grid';
@@ -128,7 +129,7 @@ function tutUi(a, h, p) { Sound.mood(0); mode = 'tut'; G = idle(); ui(); $('tuth
 function start(l, endless, daily) { Sound.wake(); Sound.mood(1); if (!endless && !daily) save.pick = l; View.clear(); View.setBiome(daily ? daily.biome : endless ? 0 : biomeOf(l)); G = S.create(l, save.up, save.hero, { endless, daily, hl: hlv(save.hero), nt: save.nt, sum: save.sum, sp: save.sp }); sumPic(); $('nadei').innerHTML = pic(G.nt); $('guardi').innerHTML = pic('guard'); gunPic = -1; mode = 'play'; keys = {}; acc = 0; paid = false; store(); ui(); hud(); }
 const sumPic = () => { if (G.sum >= 0) $('sumi').innerHTML = pic('b' + G.sum); };
 function menu() { Sound.mood(0); mode = 'menu'; tab = 'play'; View.clear(); G = idle(); ui(); }
-function bank() { if (paid) return 0; paid = true; const c = Math.round(G.coins); save.coins += c; if (G.sum >= 0) save.sp = G.sp; G.found = G.drops.map(b => { const full = save.parts[b] >= S.PARTS; if (full) save.coins += 150; else if (++save.parts[b] === S.PARTS && save.sum < 0) save.sum = b; return { b, n: save.parts[b], full }; }); if (G.endless) save.best = Math.max(save.best, Math.floor(G.dist)); return c; }
+function bank() { if (paid) return 0; paid = true; const c = Math.round(G.coins); save.coins += c; if (G.sum >= 0) save.sp = G.sp; G.found = G.drops.map(b => { save.kb[b]++; const full = save.parts[b] >= S.PARTS; if (full) save.coins += 150; else if (++save.parts[b] === S.PARTS && save.sum < 0) save.sum = b; return { b, n: save.parts[b], full }; }); if (G.endless) save.best = Math.max(save.best, Math.floor(G.dist)); return c; }
 function finish() {
   const win = G.won, st = win ? S.stars() : 0, rec = G.endless && Math.floor(G.dist) > save.best, hero0 = S.HEROES.filter(has); let c = bank(), b = 0;
   if (win && G.day) { if (G.day.day > save.day) { b = dayPrize(); save.streak = streak() + 1; save.day = G.day.day; save.coins += b; } }
