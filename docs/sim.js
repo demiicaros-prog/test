@@ -39,10 +39,10 @@ const Sim = (() => {
   const sec = x => String(Math.round(x * 10) / 10).replace('.', ',') + ' mp';
   const UPS = [
     { b: 'bar', g: 'Csapat', k: 'squad', n: 'Kezdő csapat', d: l => `${5 + l} fővel indulsz`, max: 30, base: 40 },
-    { b: 'bar', g: 'Csapat', k: 'armor', n: 'Páncélzat', d: l => l ? `Az első ${l * 3} veszteséget elnyeli` : 'Elnyeli az első veszteségeket', max: 10, base: 90, mul: 1.45 },
+    { b: 'bar', g: 'Csapat', k: 'armor', n: 'Tüskék', d: l => l ? `Felnyársalja, aki nekimegy. ${l * BARB} sima zombit bír ki` : 'Felnyársalja a zombit, ami nekimegy, aztán széttörik', max: 10, base: 90, mul: 1.45 },
     { b: 'bar', g: 'Katonák', k: 'gren', n: 'Gránátos', d: l => `${sec(7 - Math.max(1, l) * .7)}-enként kézigránátot dob`, max: 5, base: 400, mul: 1.6, open: 1 },
     { b: 'bar', g: 'Katonák', k: 'sani', n: 'Szanitéc', d: l => `${sec(10 - Math.max(1, l))}-enként +1 fő`, max: 5, base: 700, mul: 1.6, open: 1 },
-    { b: 'bar', g: 'Katonák', k: 'pajzs', n: 'Pajzsos', d: l => `${sec(8 - Math.max(1, l) * .8)}-enként +1 páncél, legfeljebb ${4 + Math.max(1, l) * 2}`, max: 5, base: 1000, mul: 1.6, open: 1 },
+    { b: 'bar', g: 'Katonák', k: 'pajzs', n: 'Pajzsos', d: l => `${sec(8 - Math.max(1, l) * .8)}-enként javít a tüskéken, ha nincs, újat épít`, max: 5, base: 1000, mul: 1.6, open: 1 },
     { b: 'bar', g: 'Katonák', k: 'lang', n: 'Lángszórós', d: l => `${Math.round(10 + Math.max(1, l))} méteren belül mindent felgyújt`, max: 5, base: 1400, mul: 1.6, open: 1 },
     { b: 'bar', g: 'Katonák', k: 'dron', n: 'Drónos', d: l => `A drónja magától lövi a legközelebbi zombit. Erő: ${Math.max(1, l)}`, max: 5, base: 1900, mul: 1.6, open: 1 },
     { b: 'smith', g: 'Erő', k: 'dmg', n: 'Sebzés', d: l => `+${l * 10}% sebzés minden fegyverrel`, max: 40, base: 40 },
@@ -96,7 +96,7 @@ const Sim = (() => {
     boom: { n: 'Robbanó hegy', d: '+4% esély, hogy a találat robban' },
     frost: { n: 'Dermesztés', d: 'A találat lelassítja a zombikat' },
     medic: { n: 'Toborzó', d: 'Minden 25. legyőzött zombi után +1 fő' },
-    armor: { n: 'Páncélzat', d: 'A következő 12 veszteséget elnyeli' },
+    armor: { n: 'Tüskék', d: 'Erős tüskesor a csapat elé' },
     gate: { n: 'Szerencsés kapu', d: 'A pluszos kapuk 30%-kal többet adnak' },
     squad: { n: 'Erősítés', d: 'Azonnal +10 fő' } };
 
@@ -110,6 +110,18 @@ const Sim = (() => {
   const CATA = 10, GUARD = 1, PARRY = .22, TAP = .32, REST = .9;
   /* Halálkor az aktuális menet érméi kupacban ott maradnak (pile). Felvéve robban, és INV mp-ig sebezhetetlen a csapat.
      Távirányító (ritka zsákmány, REMOTE esély): RESCUE mp múlva helikopter viszi ki a csapatot, addig nem halhat meg, de pénzt sem kap. */
+  /* Zsákbamacska: a végtelen módban BAGM méterenként egy, főellenség után ezüst, minden harmadik után arany. Messzebb jobbak: 0 vászon, 1 ezüst, 2 arany.
+     Az esélyek sorban: fejlesztés, távirányító, a maradék érme. cap: legfeljebb ennyit érő fejlesztés lehet benne. */
+  const BAGM = 400, BAGS = [
+    { n: 'Vászonzsák', up: .3, heli: 0, cap: 350, c: l => 60 + l * 12 },
+    { n: 'Ezüstzsák', up: .5, heli: .04, cap: 1000, c: l => 140 + l * 25 },
+    { n: 'Aranyzsák', up: .65, heli: .1, cap: 2500, c: l => 300 + l * 50 }];
+  function unbag(t, up, lvl, r = R) {
+    const B = BAGS[t], k = r(), a = UPS.filter(u => (up[u.k] || 0) < u.max && cost(u, up[u.k] || 0) <= B.cap);
+    if (k < B.up && a.length) { a.sort((x, y) => cost(x, up[x.k] || 0) - cost(y, up[y.k] || 0)); return { up: a[Math.floor(a.length * (1 - r() ** (1 + t)))] ?? a[a.length - 1] }; } // a jobb zsákban gyakoribb a drága
+    return k >= B.up && k < B.up + B.heli ? { heli: 1 } : { c: Math.round(B.c(lvl) * (.7 + r() * .6) / 5) * 5 };
+  }
+  const BARB = 4; // a tüskék életereje szintenként
   const INV = 1.2, REMOTE = .15, RESCUE = 5;
   /* Egy szakasz (27 m) tartalma. Ugyanaz a pálya mindig ugyanazt adja, hogy tanulható legyen. */
   function slot(l, i, endless, day) {
@@ -170,10 +182,10 @@ const Sim = (() => {
     up = { ...Object.fromEntries(UPS.map(u => [u.k, 0])), ...up }; const hl = opt.hl || 1, day = opt.daily || null, n = 5 + up.squad + (hero === 'kapitany' ? 2 + hl : 0), c = slotsOf(l);
     G = { l, up, hero, hl, day, mod: day ? day.mod.k : '', cd: 4, rush: 0, hurtN: 0, rockets: [], gp: 0, slow: 2 + up.slowT * .5, slowM: 2 + up.slowT * .5, sl: false, nt: up[opt.nt] ? opt.nt : 'frag', fires: [], ut: {}, rev: 0, endless: !!opt.endless, demo: !!opt.demo, slots: c, next: 0, ev: [], len: 12 + c * GAP + 22, dist: 0, t: 0, x: 0, tx: 0,
       n, peak: n, got: n, lost: 0, gun: up.gun || 0, fire: 0, foes: [], gates: [], crates: [], obs: [], sq: 1, queue: [], waves: [], blades: [], beam: null, last: '', shots: [], spots: [], bomb: null, charge: CHARGE, kills: 0, coins: 0,
-      boss: false, bossKills: 0, won: false, over: 0, warn: null, atk: 2.5, rage: 0, perks: {}, choose: null, inv: 0, safe: 0, pile: opt.pile ? { ...opt.pile, z: 1e3 } : null, ex: 0, out: false, remote: 0, gu: -1, gcd: 0, hold: false, sum: opt.sum ?? -1, sp: opt.sp || 0, al: null, drops: [], armor: up.armor * 3, hard: hardOf(l), why: '' };
+      boss: false, bossKills: 0, won: false, over: 0, warn: null, atk: 2.5, rage: 0, perks: {}, choose: null, inv: 0, safe: 0, pile: opt.pile ? { ...opt.pile, z: 1e3 } : null, bagN: 0, ex: 0, out: false, remote: 0, gu: -1, gcd: 0, hold: false, sum: opt.sum ?? -1, sp: opt.sp || 0, al: null, drops: [], armor: up.armor * BARB, armorM: up.armor * BARB, hard: hardOf(l), why: '' };
     fx = []; return G;
   }
-  const load = g => { G = g; G.obs ??= []; G.sq ??= 1; G.queue ??= []; G.waves ??= []; G.blades ??= []; G.beam ??= null; G.hl ??= 1; G.cd ??= 4; G.rush ??= 0; G.hurtN ??= 0; G.rockets ??= []; G.gp ??= 0; G.mod ??= ''; for (const u of UPS) G.up[u.k] ??= 0; G.slowM ??= 2; G.slow ??= 2; G.nt ??= 'frag'; G.fires ??= []; G.ut ??= {}; G.inv ??= 0; G.safe ??= 0; G.pile ??= null; G.ex ??= 0; G.remote ??= 0; G.gu ??= -1; G.gcd ??= 0; G.hold = false; G.sum ??= -1; G.sp ??= 0; G.al ??= null; G.drops ??= []; fx = []; id = 1 + Math.max(0, ...G.foes.map(f => f.id)); return G; };
+  const load = g => { G = g; G.obs ??= []; G.sq ??= 1; G.queue ??= []; G.waves ??= []; G.blades ??= []; G.beam ??= null; G.hl ??= 1; G.cd ??= 4; G.rush ??= 0; G.hurtN ??= 0; G.rockets ??= []; G.gp ??= 0; G.mod ??= ''; for (const u of UPS) G.up[u.k] ??= 0; G.slowM ??= 2; G.slow ??= 2; G.nt ??= 'frag'; G.fires ??= []; G.ut ??= {}; G.armorM ??= Math.max(G.armor, (G.up.armor || 0) * BARB); G.inv ??= 0; G.safe ??= 0; G.pile ??= null; G.ex ??= 0; G.bagN ??= Math.floor(G.dist / BAGM); G.remote ??= 0; G.gu ??= -1; G.gcd ??= 0; G.hold = false; G.sum ??= -1; G.sp ??= 0; G.al ??= null; G.drops ??= []; fx = []; id = 1 + Math.max(0, ...G.foes.map(f => f.id)); return G; };
   const P = k => G.perks[k] || 0;
 
   function foe(k, x, z, hp, o) { G.foes.push({ id: id++, k, x, z, hp, max: hp, s: R() * 9, hit: 0, cold: 0, ice: 0, burn: 0, ...o }); }
@@ -212,10 +224,16 @@ const Sim = (() => {
 
   function lose(n, why) {
     if (n <= 0 || G.over || G.inv > 0 || G.ex > 0) return; n = Math.max(1, Math.round(n * (1 - G.up.hosp * .03) * (G.mod === 'glass' ? 2 : 1)));
-    if (G.armor > 0) { const a = Math.min(G.armor, n); G.armor -= a; n -= a; emit('armor', { n: a }); if (n <= 0) return; }
     n = Math.min(n, G.n); G.n -= n; G.lost += n; G.hurtN += n; emit('lose', { n, x: G.x });
     if (G.n <= 0 && G.up.rev && !G.rev) { G.rev = 1; G.n = 5 + G.up.rev * 5; emit('revive', { x: G.x }); for (const f of G.foes) if (f.z < 14 && f.k !== 'boss' && f.k !== 'elite') kill(f); return; }
     if (G.n <= 0) { G.over = .001; G.won = false; G.why = why; emit('dead', {}); }
+  }
+  /* Tüskék (G.armor = életereje, a játékos csak a kopást látja): aki nekimegy, felnyársalja, és annyit kopik, amennyit az harapna.
+     Visszaadja, mennyi harapás jut át. Csak az ellen véd, ami nekimegy: lövedék, csapda és rossz kapu ellen nem. */
+  function stab(f, n) {
+    if (!(G.armor > 0)) return n; const free = G.inv > 0 || G.ex > 0, a = Math.min(G.armor, n); if (!free) G.armor -= a; emit('stab', { x: f.x, z: f.z, k: f.k });
+    if (f.k === 'boss') hurt(f, f.max * .03 * a / n); else if (f.k === 'elite') hurt(f, f.max * .4 * a / n); else if (a >= n) kill(f);
+    if (G.armor <= 0) { G.armor = 0; emit('snap', { x: G.x }); } return n - a;
   }
   function gain(n) { const a = Math.min(MAXN - G.n, Math.round(n)); G.n += a; G.got += a; G.peak = Math.max(G.peak, G.n); emit('gain', { n: a, x: G.x }); }
   function kill(f) {
@@ -232,7 +250,7 @@ const Sim = (() => {
       G.warn = G.beam = null; G.spots = []; G.queue = []; G.waves = []; G.blades = []; G.bossKills++; G.obs = []; G.crates = G.crates.filter(c => c.k !== 'totem');
       for (const o of G.foes) if (!o.dead) { o.dead = 1; emit('kill', { k: o.k, x: o.x, z: o.z, s: o.s }); }
       if (G.endless) { G.boss = false; gain(10); G.slow = G.slowM; } else { G.over = .001; G.won = true; }
-      G.drops.push(f.b); if (R() < REMOTE) { G.remote++; emit('remote', { x: f.x, z: f.z }); } if (G.endless) G.safe = G.coins; // a végtelen módban minden főellenség után biztonságba kerül a pénz
+      G.drops.push(f.b); if (R() < REMOTE) { G.remote++; emit('remote', { x: f.x, z: f.z }); } if (G.endless) { G.safe = G.coins; emit('bag', { b: G.bossKills % 3 ? 1 : 2, boss: 1, x: f.x, z: f.z }); } // a végtelen módban minden főellenség után biztonságba kerül a pénz
       emit('bossdead', { x: f.x, z: f.z, b: f.b });
     }
   }
@@ -254,7 +272,7 @@ const Sim = (() => {
       if (k === 'lang') { const z = 10 + l, c = near.filter(f => f.z < z && !f.sh && Math.abs(f.x - G.x) < 2.8 + (f.k === 'boss' ? 1 : 0)); G.flame = c.length > 0; if (t <= 0 && c.length) { t = .15; for (const f of c) { f.burn = .4; hurt(f, D * .15 * (.16 + l * .05)); } } }
       if (k === 'gren' && t <= 0 && near.length) { t = 7 - l * .7; const f = near[Math.floor(R() * near.length)]; G.rockets.push({ g: 1, x0: G.x + p[0], x: f.x, z: Math.max(3, f.z - 3), t: 0, T: .7, d: D * (.5 + l * .1) }); emit('throw', {}); }
       if (k === 'sani' && t <= 0) { t = 10 - l; gain(1); }
-      if (k === 'pajzs' && t <= 0) { t = 8 - l * .8; if (G.armor < 4 + l * 2) { G.armor++; emit('guard', { x: G.x + p[0], z: p[1] }); } }
+      if (k === 'pajzs' && t <= 0) { t = 8 - l * .8; if (G.armor < 8 + l * 4) { G.armor += 2; G.armorM = Math.max(G.armorM, G.armor, 8 + l * 4); emit('guard', { x: G.x + p[0], z: p[1] }); } }
       if (k === 'dron' && t <= 0 && near.length) { const f = near.reduce((a, b) => b.z < a.z ? b : a); t = .35; if (!f.sh) { emit('zap', { x0: G.x + p[0], z0: p[1], x: f.x, z: f.z }); hurt(f, D * .35 * (.14 + l * .05)); } }
       G.ut[k] = Math.max(t, -1); if (G.over) return;
     }
@@ -294,6 +312,7 @@ const Sim = (() => {
   function loot(dt) {
     G.inv = Math.max(0, G.inv - dt);
     if (G.ex > 0 && (G.ex -= dt) <= 0) { G.ex = .001; G.over = .001; G.out = true; emit('lift', { x: G.x }); return; }
+    if (G.endless && !G.ex && G.dist >= (G.bagN + 1) * BAGM) { G.bagN++; emit('bag', { b: G.dist > 1500 ? 1 : 0, x: G.x, z: 9 }); }
     const p = G.pile; if (!p) return; p.z = p.d - G.dist; if (p.z > FAR) return;
     for (const o of G.obs) if (o.k === 'wall' && p.x * o.side > -.8 && p.z > o.z - 1 && p.z < o.z + o.len + 1) p.x = -o.side * 2.5; else if (o.k === 'split' && Math.abs(p.x) < 1.2 && p.z > o.z - 1 && p.z < o.z + o.len + 1) p.x = p.x < 0 ? -2.5 : 2.5; // ne legyen fal alatt
     if (p.z < .8 && Math.abs(G.x - p.x) < 1.3 + radius(G.n) * .8) {
@@ -342,7 +361,7 @@ const Sim = (() => {
   }
   function pick(k) {
     if (!G.choose) return; G.choose = null; G.perks[k] = P(k) + 1;
-    if (k === 'armor') G.armor += 12; if (k === 'squad') gain(10); emit('perk', { k });
+    if (k === 'armor') { G.armor += 20; G.armorM = Math.max(G.armorM, G.armor); } if (k === 'squad') gain(10); emit('perk', { k });
   }
   const label = (q, hid) => hid ? '?' : q.op === 'x' ? '×' + q.v : q.op === '/' ? '/' + q.v : (q.v >= 0 ? '+' : '-') + Math.abs(q.v);
   const good = q => q.op === 'x' || q.op === '+' && q.v >= 0;
@@ -443,9 +462,10 @@ const Sim = (() => {
       if (f.z < 32 && CHASE[f.k] && (f.z > LUNGE || f.k === 'skull')) f.x += clamp(G.x - f.x, -1, 1) * CHASE[f.k] * slow * dt;
       for (const o of G.obs) { const w = T.w + .2; if (o.k === 'wall' && !CHASE[f.k] && f.x * o.side > -w * .5 && f.z > o.z + o.len - 1 && f.z < o.z + o.len + 2) f.z = Math.max(f.z, o.z + o.len + .6); // a sima zombi elakad a fal mögött, nem a szabad sávba kerül
         else if (o.k === 'wall' && f.z > o.z - 1 && f.z < o.z + o.len + 2 && f.x * o.side > -w) f.x -= o.side * Math.min(9 * dt, f.x * o.side + w); else if (o.k === 'split' && f.z > o.z && f.z < o.z + o.len) { const q = f.x < 0 ? -1 : 1; if (Math.abs(f.x) < w) f.x = q * w; } }
-      if (f.z < rad * .9 && f.z > -rad && Math.abs(f.x - G.x) < rad * .9 + T.w * .5) {
+      if (f.z < rad * .9 + (G.armor > 0 ? 1.5 : 0) && f.z > -rad && Math.abs(f.x - G.x) < rad * .9 + T.w * .5) {
+        const bite = f.k === 'elite' ? 6 + Math.round(G.n * .3) : T.bite, left = stab(f, bite); if (f.dead) continue;
         if (f.k === 'bomber') emit('blast', { x: f.x, z: f.z, r: 2.4, soft: 1 });
-        f.dead = 1; emit('bite', { k: f.k, x: f.x, z: f.z, s: f.s }); lose(f.k === 'elite' ? 6 + Math.round(G.n * .3) : T.bite, 'A horda áttört.'); if (G.over) break;
+        f.dead = 1; emit('bite', { k: f.k, x: f.x, z: f.z, s: f.s }); lose(left, 'A horda áttört.'); if (G.over) break;
       } else if (f.z < -9) f.dead = 1;
     }
     for (const s of G.spots) { s.t -= boss ? bt : dt; if (s.follow && s.t > s.lock) { s.x = clamp(s.x + clamp(G.x - s.x, -12 * dt, 12 * dt), -4.4, 4.4); s.t0 = G.t; } if (s.t <= 0 && s.rock && !s.dead) { s.dead = 1; rockHit(s, rad); if (G.over) break; } if (s.t <= 0 && !s.dead) { s.dead = 1; emit('splash', { x: s.x, r: s.r }); if (Math.abs(G.x - s.x) < s.r + rad * .85) lose(s.n, s.why || 'Eltalált a sav.'); if (s.pool && G.obs.filter(o => o.k === 'pool').length < 2) G.obs.push({ id: id++, k: 'pool', x: s.x, z: 0, r: 1.1, t: 2.4, tick: .5 }); // legfeljebb 2 tócsa, hogy mindig legyen kiút
@@ -503,7 +523,7 @@ const Sim = (() => {
     if (f.mode === 'hop') { f.z += 30 * dt; f.y = Math.max(0, Math.sin(clamp((f.z - 2) / (BOSSZ - 2), 0, 1) * 3.14) * 5); if (f.z >= BOSSZ) { f.z = BOSSZ; f.y = 0; f.mode = 'idle'; } return; }
     if (f.mode === 'charge') {
       f.z -= 36 * dt;
-      if (!f.did && f.z < rad) { f.did = 1; emit('slam', { x: f.x, z: 0 }); if (Math.abs(G.x - f.x) < 1.8 + rad * .75) lose(bite(.24), 'A Bika legázolt.'); }
+      if (!f.did && f.z < rad) { f.did = 1; emit('slam', { x: f.x, z: 0 }); if (Math.abs(G.x - f.x) < 1.8 + rad * .75) { lose(stab(f, bite(.24)), 'A Bika legázolt.'); if (f.dead) return; }; }
       if (f.z < -14) { f.mode = 'back'; f.z = 62; f.x = 0; } return;
     }
     if (f.mode === 'back') { f.z -= 38 * dt; if (f.z <= BOSSZ) { f.z = BOSSZ; f.mode = 'idle'; if (f.chain > 0) { f.chain--; G.warn = warnAt(G.x, .75 * pace(f)); } } return; }
@@ -562,7 +582,7 @@ const Sim = (() => {
     const pl = G.pile; if (pl && pl.z < 20 && pl.z > -1 && !haz.length && !(ob && ob.z < pl.z) && !(q && q.z < pl.z)) x = pl.x;
     if (x !== null) G.tx = x; if (G.foes.filter(f => f.z < 30).length > 14 || G.boss && G.charge >= CHARGE) nade();
   }
-  return { HALF, FAR, SPEED, BOSSZ, men, CHARGE, GUNS, FOES, CHASE, BOSSES, PARTS, SNEED, SUMMONS, FALL, summon, guard, rescue, RESCUE, INV, CATA, GUARD, PARRY, REST, UPS, HEROES, heroCost, HMAX, BASE, UNITS, NADES, blevel, squadOf, slowOn, MODS, daily, offer, dps, PERKS, POS, cost, radius, rng, clamp, create, load, step, nade, pick, pilot, stars, label, good, after,
+  return { HALF, FAR, SPEED, BOSSZ, men, CHARGE, GUNS, FOES, CHASE, BOSSES, PARTS, SNEED, SUMMONS, FALL, summon, guard, BAGS, BAGM, unbag, rescue, RESCUE, INV, CATA, GUARD, PARRY, REST, UPS, HEROES, heroCost, HMAX, BASE, UNITS, NADES, blevel, squadOf, slowOn, MODS, daily, offer, dps, PERKS, POS, cost, radius, rng, clamp, create, load, step, nade, pick, pilot, stars, label, good, after,
     get G() { return G; }, drain() { const f = fx; fx = []; return f; } };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

@@ -33,7 +33,9 @@ A haladás a böngésző helyi tárolójában van, eszközök között nem szink
 - Katapult a `CATA`. pályától, pajzzsal hárítható (`guard`, `GUARD`, `PARRY`), tökéletes időzítéssel a kő visszarepül.
 - Bemutató a pálya előtt (`TUT` a `main.js`-ben): mindig csak az új dolgok, kikapcsolható.
 - A sima zombi egyenesen jön, és minden hordában van rés (`GAPW`). Csak a `CHASE` tábla zombijai követik a csapatot, `LUNGE` méteren belül már ők sem fordulnak.
-- Hátrahagyott pénz (`save.grave`, `G.pile`, `loot`): halálkor vagy kilépéskor a menet érméi a pályán maradnak, felvéve robbannak és `INV` mp sebezhetetlenséget adnak. A végtelen módban minden főellenség után biztonságba kerül a pénz (`G.safe`).
+- Hátrahagyott pénz (`save.grave`, `G.pile`, `loot`): halálkor vagy kilépéskor az összes pénz a pályán marad, a bázison lévő is (`risk`), felvéve robbannak és `INV` mp sebezhetetlenséget adnak. A végtelen módban minden főellenség után biztonságba kerül a pénz (`G.safe`).
 - Mentőhelikopter (`rescue`): ritka zsákmány (`REMOTE`), `RESCUE` mp múlva kiviszi a csapatot az érmékkel.
+- Zsákbamacska (`BAGS`, `unbag`, `save.bags`): csak a végtelen módban, `BAGM` méterenként és főellenség után. Fejlesztés, érme vagy távirányító; a bontatlan zsák halálkor is megmarad.
+- Tüskék (`stab`, `G.armor`, `BARB`): a régi páncél helyett. Felnyársalja, aki nekimegy, kopik, majd széttörik.
 - Napi kihívás: a helyi dátumból számolt pálya és szabály (`daily`, `MODS`).
 - Képek: a menü minden fejlesztése a játék 3D modelljeiből kap képet (`Models.ICON`, `Models.NADES`, `View.icon`), nincs külön képfájl.

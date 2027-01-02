@@ -9,7 +9,7 @@ for (let r = 0; r < RUNS; r++) {
   const up = { ...zero }; let coins = 0, pile = null;
   for (let l = 1; l <= N; l++) for (let t = 1; t <= 40; t++) {
     const g = play(l, up, S.HEROES.filter(h => h.at <= l)[r % S.HEROES.filter(h => h.at <= l).length].k, { nt: S.NADES.filter(n => up[n])[l % (S.NADES.filter(n => up[n]).length || 1)], pile });
-    pile = g.won ? null : { d: Math.max(25, g.boss ? Math.min(g.dist, g.len) - 18 : g.dist), x: Math.max(-3, Math.min(3, g.x)), c: Math.round(g.coins) }; // mint a játékban: a halál helyén marad a pénz
+    pile = g.won ? null : { d: Math.max(25, g.boss ? Math.min(g.dist, g.len) - 18 : g.dist), x: Math.max(-3, Math.min(3, g.x)), c: coins + Math.round(g.coins) }; if (pile) coins = 0; // mint a játékban: a halál helyén marad a pénz
     coins += (g.won ? Math.round(g.coins) : 0) + (g.won ? 40 + l * 20 + g.st * 15 : 0);
     for (;;) { const b = S.UPS.filter(u => up[u.k] < u.max).sort((a, b) => S.cost(a, up[a.k]) - S.cost(b, up[b.k]))[0]; if (!b || S.cost(b, up[b.k]) > coins) break; coins -= S.cost(b, up[b.k]); up[b.k]++; }
     if (g.won || t === 40) { rows[l - 1].push({ t, n: g.n, peak: g.peak, sec: g.sec, st: g.st, d: up.dmg, c: g.coins }); break; }

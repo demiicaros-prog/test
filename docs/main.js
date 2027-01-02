@@ -8,11 +8,12 @@ const star = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3
 const num = n => Math.floor(n).toLocaleString('hu-HU');
 
 /* ---- Mentés ---- */
-const KEY = 'hordakapu2', clean = () => ({ lvl: 1, pick: 1, coins: 0, up: Object.fromEntries(S.UPS.map(u => [u.k, 0])), hero: 'kapitany', stars: {}, best: 0, hl: {}, own: {}, nt: 'frag', parts: [0, 0, 0, 0], kb: [0, 0, 0, 0], sum: -1, sp: 0, grave: null, heli: 0, v: 3, back: 0, day: 0, streak: 0, snd: true, mus: true, tut: {}, tutOn: true, spd: 100 });
+const KEY = 'hordakapu2', clean = () => ({ lvl: 1, pick: 1, coins: 0, up: Object.fromEntries(S.UPS.map(u => [u.k, 0])), hero: 'kapitany', stars: {}, best: 0, hl: {}, own: {}, nt: 'frag', parts: [0, 0, 0, 0], kb: [0, 0, 0, 0], sum: -1, sp: 0, grave: null, heli: 0, bags: [0, 0, 0], v: 3, back: 0, day: 0, streak: 0, snd: true, mus: true, tut: {}, tutOn: true, spd: 100 });
 let save = clean();
 const merge = o => { if (o?.up && !o.parts) { o = { ...o, parts: [0, 0, 0, 0] }; for (const l in o.stars || {}) o.parts[(l - 1) % 4] = Math.min(S.PARTS, o.parts[(l - 1) % 4] + 1); } // a korábban teljesített pályák főellenségei is számítanak
   if (o?.up && !o.kb) o = { ...o, kb: [...o.parts] }; // korábban nem számolta: legalább ennyiszer győzte le
   if (o?.up && !o.tut) { o = { ...o, tut: {} }; for (const t of TUT) if (t.at && t.at < S.CATA && t.at < (o.lvl || 1)) o.tut[t.k] = 1; } // aki már túl van rajta, annak nem kell
+  if (o?.grave?.k?.[0] === 'd') o.grave.k = 'd';
   if (o?.up) save = { ...save, ...o, up: { ...save.up, ...o.up } }; if (o?.up && o.v !== 3) convert(); };
 /* Régi mentés: a megszűnt dupla fejlesztések és az aranybánya ára visszajár */
 function convert() { let c = 0; for (const [k, b] of [['bar', 150], ['smith', 180], ['mine', 200]]) { for (let i = 0; i < (save.up[k] || 0); i++) c += Math.round(b * 1.5 ** i / 5) * 5; delete save.up[k]; } save.coins += c; save.back = c; save.v = 3; }
@@ -27,7 +28,7 @@ const idle = () => ({ foes: [], gates: [], crates: [], shots: [], spots: [], n: 
 /* ---- Felület ---- */
 const rocky = () => G.endless ? G.next * .3 + 1 >= S.CATA : G.l >= S.CATA; // van-e katapult ezen a pályán
 function ui() {
-  for (const i of ['menu', 'end', 'pause', 'perk', 'tut']) $(i).hidden = mode !== i; const p = mode === 'play' || mode === 'perk' || mode === 'pause';
+  for (const i of ['menu', 'end', 'pause', 'perk', 'tut', 'bag']) $(i).hidden = mode !== i; const p = mode === 'play' || mode === 'perk' || mode === 'pause';
   for (const i of ['hud', 'gun', 'nade', 'slow', 'cnt']) $(i).hidden = !p; $('sum').hidden = !p || G.sum < 0; $('guard').hidden = !p || !rocky(); $('heli').hidden = !p || !(save.heli > 0 || G.ex > 0); if (!p) { $('bossbar').hidden = true; $('labels').textContent = ''; }
   if (mode === 'menu') menuUi();
 }
@@ -38,12 +39,22 @@ function menuUi() {
   const gr = save.grave; $('grave').hidden = gr?.k !== 'l' + save.pick; if (gr) $('grave').textContent = num(gr.c) + ' vár itt rád';
   $('prev').disabled = save.pick < 2; $('next').disabled = save.pick >= save.lvl; View.setBiome(biomeOf(save.pick));
   const dn = S.daily(today(), save.lvl), won = save.day === today(), inBase = tab === 'base' || tab === 'bld'; $('menu').className = 'scr' + (inBase ? ' base' : ''); $('bl').hidden = tab !== 'base'; $('o-end').disabled = save.lvl < 5;
-  const n = S.BASE.filter(b => can(b.k)).length; $('o-base').innerHTML = ico('base') + `<div>Bázis<br><small>Itt fejlesztesz mindent</small></div>${n ? '<span class="can">Fejleszthető</span>' : ''}`; $('o-day').innerHTML = ico('day') + `<div>Napi kihívás<small>${save.lvl < 3 ? '3. pályától' : won ? 'Mára kész' : dn.mod.n}</small></div>`; $('o-day').disabled = save.lvl < 3;
+  const n = S.BASE.filter(b => can(b.k)).length; $('o-base').innerHTML = ico('base') + `<div>Bázis<br><small>Itt fejlesztesz mindent</small></div>${n ? '<span class="can">Fejleszthető</span>' : ''}`; $('o-day').innerHTML = ico('day') + `<div>Napi kihívás<small>${save.lvl < 3 ? '3. pályától' : gr?.k === 'd' ? num(gr.c) + ' érme vár' : won ? 'Mára kész' : dn.mod.n}</small></div>`; $('o-day').disabled = save.lvl < 3;
+  $('o-bag').hidden = !bags(); $('o-bag').innerHTML = pic('bag' + save.bags.findLastIndex(n => n)) + `<div>Zsákbamacska: ${bags()}<br><small>Koppints, és nézd meg, mi van benne</small></div>`;
   $('o-end').innerHTML = ico('inf') + `<div>Végtelen<small>${save.lvl < 5 ? '5. pályától' : gr?.k === 'e' ? num(gr.c) + ' érme vár' : save.best ? num(save.best) + ' m' : 'Meddig bírod?'}</small></div>`;
   S.BASE.forEach((b, i) => { bl[i].textContent = b.n + ' ' + S.blevel(b.k, save.up); bl[i].className = can(b.k) ? 'can' : ''; });
   $('bhint').textContent = save.back ? `Átépült a bázis. A megszűnt fejlesztések árát visszakaptad: ${num(save.back)} érme.` : 'Koppints egy épületre a fejlesztéséhez.';
   if (tab === 'bld') bldUi();
   if (tab === 'day') { View.setBiome(dn.biome); $('dayi').innerHTML = `<div class="top">${pic({ boom: 'bomber', iron: 'armor', stakes: 'gate' }[dn.mod.k] || dn.mod.k)}<b>${dn.mod.n}</b></div><div>${dn.mod.d}. A végén: ${S.BOSSES[dn.boss]}.</div><div>${won ? 'A mai jutalom már a tiéd. Holnap új szabály jön.' : 'Jutalom az első győzelemért: <span class="coin">' + num(dayPrize()) + '</span>'}</div><div>${streak() ? streak() + ' napja tart a sorozatod. ' : ''}Minden egymás utáni nap +10% jutalom.</div>`; $('dayb').textContent = won ? 'Újra, érmékért' : 'Indulás'; }
+}
+/* ---- Zsákbamacska: a bontatlan zsák halálkor sem vész el ---- */
+const bags = () => save.bags.reduce((a, b) => a + b, 0), lockB = t => !(save.bags[t] > 0);
+let bagAt = -1;
+function bagUi() { mode = 'bag'; ui(); bagAt = save.bags.findIndex(n => n); $('bagh').textContent = S.BAGS[bagAt].n; $('bagi').className = 'old'; $('bagi').innerHTML = pic('bag' + bagAt); $('bagt').textContent = bags() > 1 ? `Összesen ${bags()} zsákod van.` : 'Vajon mi van benne?'; $('bagb').textContent = 'Kibontom'; $('bagx').hidden = false; $('bagb').focus({ preventScroll: true }); }
+function bagOpen() {
+  if (bagAt < 0) return bags() ? bagUi() : menu(); const t = bagAt; if (lockB(t)) return menu(); bagAt = -1;
+  const g = S.unbag(t, save.up, save.lvl), u = g.up; save.bags[t]--; if (u) { save.up[u.k]++; if (S.NADES.includes(u.k) && save.up[u.k] === 1) save.nt = u.k; } else if (g.heli && save.heli < 3) save.heli++; else { g.c ??= S.BAGS[t].c(save.lvl); g.heli = 0; save.coins += g.c; } store(); Sound.buy();
+  $('bagi').className = 'new'; $('bagi').innerHTML = pic(u ? u.k : g.heli ? 'remote' : 'loot'); $('bagh').textContent = u ? u.n : g.heli ? 'Távirányító' : num(g.c) + ' érme'; $('bagt').textContent = u ? `Ingyen fejlesztés, ${save.up[u.k]}. szint: ${u.d(save.up[u.k])}.` : g.heli ? 'Bajban hívd vele a mentőhelikoptert.' : 'Költsd el, mielőtt elindulsz!'; $('bagb').textContent = bags() ? `Következő zsák (${bags()})` : 'Kész'; $('bagx').hidden = !bags();
 }
 /* ---- Bázis ---- */
 let sel = null, grp = 0;
@@ -65,8 +76,8 @@ function bldUi() {
 function openB(k) { if (!k) return; sel = k; grp = 0; tab = 'bld'; if (save.back) save.back = 0; Sound.click(); menuUi(); $('t-bld').scrollTop = 0; }
 const biomeOf = l => Math.floor((l - 1) / 2) % View.BIOMES.length;
 function hud() {
-  $('lv').textContent = G.endless ? num(G.dist) + ' m' : G.day ? G.day.mod.n : G.l + '. pálya'; $('got').textContent = num(G.coins); $('bankn').textContent = 'A bázison: ' + num(save.coins); if (!$('heli').hidden) { $('heli').className = G.ex > 0 ? 'on' : ''; $('hring').style.strokeDasharray = (G.ex > 0 ? G.ex / S.RESCUE : 1) * 100 + ' 100'; $('helit').textContent = G.ex > 0 ? G.ex.toFixed(1).replace('.', ',') : save.heli > 1 ? '×' + save.heli : ''; } $('bar').style.width = (G.endless ? G.dist % 405 / 4.05 : clamp(G.dist / G.len * 100, 0, 100)) + '%'; $('gunn').textContent = S.GUNS[G.gun].n + (G.gp ? ' +' + G.gp : '');
-  $('perks').textContent = [...Object.entries(G.perks).filter(([k]) => k !== 'squad' && k !== 'armor').map(([k, n]) => S.PERKS[k].n + (n > 1 ? ' ×' + n : '')), ...(G.armor > 0 ? ['Páncél: ' + G.armor] : [])].join(', ');
+  $('lv').textContent = G.endless ? num(G.dist) + ' m' : G.day ? G.day.mod.n : G.l + '. pálya'; $('got').textContent = num(save.coins + G.coins); $('bankn').textContent = 'Ebben a menetben: +' + num(G.coins); if (!$('heli').hidden) { $('heli').className = G.ex > 0 ? 'on' : ''; $('hring').style.strokeDasharray = (G.ex > 0 ? G.ex / S.RESCUE : 1) * 100 + ' 100'; $('helit').textContent = G.ex > 0 ? G.ex.toFixed(1).replace('.', ',') : save.heli > 1 ? '×' + save.heli : ''; } $('bar').style.width = (G.endless ? G.dist % 405 / 4.05 : clamp(G.dist / G.len * 100, 0, 100)) + '%'; $('gunn').textContent = S.GUNS[G.gun].n + (G.gp ? ' +' + G.gp : '');
+  $('perks').textContent = [...Object.entries(G.perks).filter(([k]) => k !== 'squad' && k !== 'armor').map(([k, n]) => S.PERKS[k].n + (n > 1 ? ' ×' + n : '')), ...(G.armor > 0 ? ['Tüskék'] : [])].join(', ');
   const c = Math.min(1, G.charge / S.CHARGE); $('nade').className = c >= 1 ? 'hot' : ''; $('ring').style.strokeDasharray = c * 100 + ' 100'; $('nadet').textContent = c >= 1 ? 'Gránát' : '';
   if (gunPic !== G.gun) { gunPic = G.gun; $('gunp').src = View.icon('g' + G.gun); }
   const sl = $('slow'), sk = G.slow / G.slowM; sl.disabled = G.slow <= 0; sl.className = G.sl ? 'on' : ''; $('calm').className = G.sl ? 'on' : ''; $('sring').style.strokeDasharray = sk * 100 + ' 100'; $('slowt').textContent = G.slow > 0 ? G.slow.toFixed(1).replace('.', ',') + ' mp' : 'Elfogyott';
@@ -91,7 +102,8 @@ let ouch; function events(list) {
     if (e.t === 'bossdead') { const n = save.parts[e.b] + G.drops.filter(b => b === e.b).length; say(S.SUMMONS[e.b].p + (n <= S.PARTS ? ` ${n}/${S.PARTS}` : ''), e.x, e.z, '#ffd84d', 6); } else if (e.t === 'summon') say(S.BOSSES[e.b] + ' a te oldaladon!', 0, 9, '#ffd84d', 4);
     if (e.t === 'gain') say('+' + e.n, e.x, 0, '#8ff2ff'); else if (e.t === 'lose') { if (e.n > 1) say('-' + e.n, e.x, 0, '#ff8a70'); $('ouch').className = 'on'; clearTimeout(ouch); ouch = setTimeout(() => $('ouch').className = '', 70); try { if (e.n > 2) navigator.vibrate?.(40); } catch { } }
     else if (e.t === 'cata') say('Katapult!', 0, 14, '#ffb04a', 5); else if (e.t === 'block') say('Kivédve', e.x, 0, '#8fd0ff', 4); else if (e.t === 'parry') { say('Tökéletes hárítás!', e.x, 0, '#ffd84d', 4.5); try { navigator.vibrate?.(30); } catch { } }
-    else if (e.t === 'soul') { say('+' + num(e.n) + ' érme', e.x, 2, '#ffd84d', 5); save.grave = null; store(); } else if (e.t === 'soullost') { say('Elveszett a pénz', 0, 2, '#ff8a70', 4); save.grave = null; store(); } else if (e.t === 'remote') say('Távirányító!', e.x, e.z, '#ff8a70', 9); else if (e.t === 'rescue') say('Jön a helikopter!', 0, 4, '#8fd0ff', 5);
+    else if (e.t === 'soul') { say('+' + num(e.n) + ' érme', e.x, 2, '#ffd84d', 5); save.grave = null; store(); } else if (e.t === 'soullost') { say('Elveszett a pénz', 0, 2, '#ff8a70', 4); save.grave = null; store(); } else if (e.t === 'remote') say('Távirányító!', e.x, e.z, '#ff8a70', 9); else if (e.t === 'rescue') say('Jön a helikopter!', 0, 4, '#8fd0ff', 5); else if (e.t === 'snap') say('Széttört a tüske!', G.x, 4, '#ff8a70', 2);
+    else if (e.t === 'bag') { save.bags[e.b]++; store(); say(S.BAGS[e.b].n + '!', 0, e.boss ? 14 : 6, '#ffd84d', e.boss ? 3 : 5); }
     else if (e.t === 'gun') say(S.GUNS[e.g].n + (e.p ? ' +' + e.p : '') + '!', e.x, e.z, '#ffd84d'); else if (e.t === 'boss') { say(S.BOSSES[e.b] + ' közeledik!', 0, 12, '#ff8a70', 5); Sound.mood(2); } else if (e.t === 'bossdead' && G.endless) { Sound.mood(1); View.setBiome((biomeOf(1) + G.bossKills) % View.BIOMES.length); } else if (e.t === 'elite') say('Óriás közeledik!', 0, 12, '#ff8a70', 5); else if (e.t === 'mad') say(S.BOSSES[e.b] + ' dühöng!', 0, 10, '#ff5a40', 5); else if (e.t === 'revive') say('Felállnak!', e.x, 0, '#8dffbf', 4); else if (e.t === 'freeze') say('Megfagytak!', e.x, e.z, '#9be8ff', 4); else if (e.t === 'rush') say('Roham!', e.x, 0, '#ffb04a', 4); else if (e.t === 'unshield') say('Most lődd!', 0, 12, '#8dffbf', 5); else if (e.t === 'armor') say('Páncél', e.x ?? G.x, 0, '#e2ecf5');
   }
 }
@@ -104,7 +116,7 @@ const TUT = [
   { k: 'block', at: 1, n: 'Fal', d: 'Csak az egyik oldalon lehet átmenni, kövesd a nyilat.' },
   { k: 'frag', at: 1, n: 'Gránát', d: 'A legyőzött zombik töltik. Ha tele van, nyomd meg a gombot jobb oldalt.' },
   { k: 'slowT', at: 1, n: 'Lassítás', d: 'Lelassítja a csapatot, hogy többet lőhess. Újra megnyomva megáll, a maradék később is jó.' },
-  { k: 'pile', at: 1, n: 'Pénz', d: 'Ha elesel vagy kilépsz, az ott gyűjtött érmék a pályán maradnak. Menj vissza értük: felvéve nagyot robbannak. Ha előbb újra elesel, elvesznek. A bázison lévő pénzed biztonságban van.' },
+  { k: 'pile2', at: 1, n: 'Pénz', d: 'Ha elesel vagy kilépsz, az összes pénzed ott marad, a bázison lévő is. Menj vissza érte: felvéve nagyot robban. Ha előbb újra elesel, elveszik. Indulás előtt költsd el!' },
   { k: 'b0', at: 1, boss: 0, n: 'Főellenség', d: 'A pálya végén vár. A piros sávból menj ki, mielőtt betelik. Ha legyőzöd, egy gyűjthető darabot ejt.' },
   { k: 'rush', at: 2, n: 'Futó zombi', d: 'Gyors, és követi a csapatot, de keveset bír. Őt lődd először.' },
   { k: 'b1', at: 2, boss: 1, n: 'Savköpő', d: 'Ahol zöld kör jelenik meg, oda sav csapódik. Állj ki belőle.' },
@@ -120,14 +132,16 @@ const TUT = [
   { k: 'cata', at: S.CATA, n: 'Katapult', d: 'Messziről követ dob rád, és a kő követi a csapatot. Sokat bír, de ki lehet lőni.' },
   { k: 'guard', at: S.CATA, n: 'Pajzs', d: `Bal oldalt van a gombja. Tartsd nyomva, amikor a kő odaér. Legfeljebb ${S.GUARD} másodpercig marad fent, és közben nem lőttök.` },
   { k: 'parry', at: S.CATA, n: 'Tökéletes hárítás', d: 'Ha pont a becsapódás előtt emeled fel a pajzsot, a kő visszarepül, és szétveri a katapultot.' },
+  { k: 'armor', at: 0, on: () => save.up.armor > 0, n: 'Tüskék', d: 'A csapat előtt állnak, és felnyársalják, aki nekimegy. Minden ütközéstől kopnak, végül széttörnek. Lövedék és csapda ellen nem védenek.' },
   { k: 'remote', at: 0, on: () => save.heli > 0, n: 'Mentőhelikopter', d: `Van egy távirányítód! A piros gombbal helikoptert hívsz, ami ${S.RESCUE} másodperc múlva kivisz a pénzeddel együtt. Addig nem halhatsz meg, de érmét sem kapsz.` },
+  { k: 'bag0', at: 0, run: 'e', on: () => save.lvl >= 5, n: 'Zsákbamacska', d: `A végtelen módban ${S.BAGM} méterenként zsákot kapsz, főellenség után jobbat, minden harmadik után aranyat. Fejlesztés, érme vagy távirányító lehet benne, és halálkor sem vész el.` },
   { k: 'sum', at: 0, on: () => save.sum >= 0, n: 'Idézés', d: 'Összegyűlt tíz darab! Ha a lila gomb feltöltődött, nyomd meg, és a főellenség melletted harcol.' }];
 try { merge(JSON.parse(localStorage.getItem(KEY))); } catch { }
 let run3 = null, tutAll = false;
-const tutPic = t => pic({ parry: 'boom', hid: 'gate', sum: 'b' + Math.max(0, save.sum) }[t.k] || t.k);
+const tutPic = t => pic({ parry: 'boom', hid: 'gate', pile2: 'pile', sum: 'b' + Math.max(0, save.sum) }[t.k] || t.k);
 /* Indulás: ha van új dolog a pályán, előbb a bemutató jön */
 function go(l, endless, daily) {
-  const a = TUT.filter(t => !save.tut[t.k] && (t.on ? t.on() : endless || t.at <= l || daily && t.boss === daily.boss)); for (const t of a) save.tut[t.k] = 1;
+  const a = TUT.filter(t => !save.tut[t.k] && !(t.run && !endless) && (t.on ? t.on() : endless || t.at <= l || daily && t.boss === daily.boss)); for (const t of a) save.tut[t.k] = 1;
   if (!a.length || !save.tutOn) return start(l, endless, daily);
   store(); run3 = [l, endless, daily]; tutUi(a, endless ? 'Végtelen' : daily ? 'Napi kihívás' : l + '. pálya', l > 1 || endless || daily ? 'Újdonságok ezen a pályán:' : 'Ezeket jó tudni az induláshoz:'); View.clear(); View.setBiome(daily ? daily.biome : endless ? 0 : biomeOf(l));
 }
@@ -136,10 +150,13 @@ function tutUi(a, h, p) { Sound.mood(0); mode = 'tut'; G = idle(); ui(); $('tuth
 function start(l, endless, daily) { Sound.wake(); Sound.mood(1); if (!endless && !daily) save.pick = l; View.clear(); View.setBiome(daily ? daily.biome : endless ? 0 : biomeOf(l)); G = S.create(l, save.up, save.hero, { endless, daily, hl: hlv(save.hero), nt: save.nt, sum: save.sum, sp: save.sp, pile: null }); if (save.grave?.k === runKey()) G.pile = { ...save.grave, z: 1e3 }; sumPic(); $('helii').innerHTML = pic('remote'); $('nadei').innerHTML = pic(G.nt); $('guardi').innerHTML = pic('guard'); gunPic = -1; mode = 'play'; keys = {}; acc = 0; paid = false; store(); ui(); hud(); }
 const sumPic = () => { if (G.sum >= 0) $('sumi').innerHTML = pic('b' + G.sum); };
 function menu() { Sound.mood(0); mode = 'menu'; tab = 'play'; View.clear(); G = idle(); ui(); }
-const runKey = () => G.day ? 'd' + G.day.day : G.endless ? 'e' : 'l' + G.l;
-/* Menet vége. lost: elesett vagy kilépett, ilyenkor a pénz a pályán marad, és egyszerre csak egy kupac lehet */
+const runKey = () => G.day ? 'd' : G.endless ? 'e' : 'l' + G.l;
+/* Ennyi pénz forog kockán: a bázison lévő is. A végtelen módban az első főellenség után a bázis pénze és az addig gyűjtött már biztonságban van */
+const risk = () => (G.endless && G.bossKills ? 0 : save.coins) + Math.round(G.coins) - Math.round(G.safe);
+const FREE = 20; // eddig a távolságig büntetlenül ki lehet lépni, ha valaki véletlenül indult el
+/* Menet vége. lost: elesett vagy kilépett, ilyenkor minden pénz a pályán marad, és egyszerre csak egy kupac lehet */
 function bank(lost) {
-  if (paid) return 0; paid = true; const all = Math.round(G.coins), c = lost ? Math.min(all, Math.round(G.safe)) : all, left = all - c, old = save.grave; save.coins += c; G.left = left; G.gone = 0;
+  if (paid) return 0; paid = true; const all = Math.round(G.coins), c = lost ? Math.min(all, Math.round(G.safe)) : all, left = lost ? risk() : 0, old = save.grave; if (left && !(G.endless && G.bossKills)) save.coins = 0; save.coins += c; G.left = left; G.gone = 0;
   if (lost) { const here = old && old.k === runKey(); if (old && (here || left > 0)) { G.gone = old.c; save.grave = null; } if (left > 0) save.grave = { k: runKey(), d: Math.max(25, G.boss ? Math.min(G.dist, G.endless ? 1e9 : G.len) - 18 : G.dist), x: clamp(G.x, -3, 3), c: left }; }
   save.heli = Math.min(3, save.heli + G.remote); if (G.sum >= 0) save.sp = G.sp; G.found = G.drops.map(b => { save.kb[b]++; const full = save.parts[b] >= S.PARTS; if (full) save.coins += 150; else if (++save.parts[b] === S.PARTS && save.sum < 0) save.sum = b; return { b, n: save.parts[b], full }; }); if (G.endless) save.best = Math.max(save.best, Math.floor(G.dist)); return c;
 }
@@ -151,20 +168,21 @@ function finish() {
   $('et').textContent = G.endless ? num(G.dist) + ' méter' : win ? G.day ? 'Napi kihívás teljesítve' : G.l + '. pálya teljesítve' : G.out ? 'Kimentettek' : 'Elesett a csapat';
   $('em').textContent = G.endless ? (rec ? 'Új rekord! ' : `Rekord: ${num(save.best)} m. `) + `${G.bossKills} főellenség legyőzve.` + (G.out ? ' A helikopter kivitt az összes pénzeddel.' : '') : G.out ? 'A helikopter kivitt az összes pénzeddel. A pálya még vár rád.' : win ? (G.day ? b ? `Jutalom: ${num(b)} érme. Holnap új szabállyal várunk.` : 'A mai jutalmat már megkaptad.' : fresh ? `Új hős: ${fresh.n}. ${fresh.d(1)}.` : st < 3 ? 'Kevesebb veszteséggel több csillagot kapsz.' : 'Hibátlan menet.') : G.why;
   const F = G.found || [], f = F.find(f => !f.full && f.n === S.PARTS) || F[F.length - 1]; $('drop').innerHTML = f ? pic(f.n === S.PARTS && !f.full ? 'b' + f.b : 'p' + f.b) + `<div><b>${f.full ? S.SUMMONS[f.b].p : f.n === S.PARTS ? S.BOSSES[f.b] + ' idézhető!' : `${S.SUMMONS[f.b].p} ${f.n}/${S.PARTS}`}</b>${f.full ? 'Ebből már megvan mind, helyette 150 érmét kaptál.' : f.n === S.PARTS ? 'Összegyűlt mind a 10 darab. A Laktanyában, az Idézés fülön választhatod ki.' : F.length > 1 ? `Ebben a menetben ${F.length} darabot szereztél.` : `${S.BOSSES[f.b]} darabja. Gyűjts össze tízet, és melletted fog harcolni.`}${f.full ? '' : partBar(f.b)}</div>` : '';
-  $('drop2').innerHTML = G.left > 0 ? pic('pile') + `<div><b>${num(G.left)} érméd ott maradt</b>Menj vissza érte! Ha újra elesel, mielőtt felveszed, elveszik.${G.gone ? ` A korábbi ${num(G.gone)} érme elveszett.` : ''}</div>` : G.gone ? pic('pile', 'lock') + `<div><b>Elveszett ${num(G.gone)} érme</b>Nem vetted fel a korábbi kupacot.</div>` : G.remote ? pic('remote') + '<div><b>Távirányítót találtál!</b>Bajban hívd vele a mentőhelikoptert.</div>' : '';
+  $('drop2').innerHTML = G.left > 0 ? pic('pile') + `<div><b>${num(G.left)} érméd ott maradt</b>${G.endless && G.bossKills ? '' : 'Ez az összes pénzed. '}Menj vissza érte! Ha újra elesel, mielőtt felveszed, elveszik.${G.gone ? ` A korábbi ${num(G.gone)} érme elveszett.` : ''}</div>` : G.gone ? pic('pile', 'lock') + `<div><b>Elveszett ${num(G.gone)} érme</b>Nem vetted fel a korábbi kupacot.</div>` : G.remote ? pic('remote') + '<div><b>Távirányítót találtál!</b>Bajban hívd vele a mentőhelikoptert.</div>' : '';
+  $('e-bag').hidden = !(G.endless && bags()); $('e-bag').textContent = `Zsákbamacskák kibontása (${bags()})`;
   $('stats').innerHTML = [[num(G.kills), 'zombi'], [num(c + b), 'érme'], [G.peak, 'legnagyobb csapat']].map(([a, t]) => `<div><b>${a}</b>${t}</div>`).join(''); $('again').textContent = win && !G.day ? 'Következő pálya' : 'Újra'; $('again').focus({ preventScroll: true });
 }
 function perks() { mode = 'perk'; keys = {}; ui(); $('cards').innerHTML = G.choose.map(k => `<button data-k="${k}">${pic(k)}<div>${S.PERKS[k].n}<span>${S.PERKS[k].d}</span></div></button>`).join(''); }
-function pause() { if (mode === 'play' && !G.over) { mode = 'pause'; $('pq').textContent = G.coins - G.safe >= 1 ? `Ha kilépsz, a most gyűjtött ${num(G.coins - G.safe)} érméd itt marad a pályán.` : ''; ui(); $('res').focus(); } }
+function pause() { if (mode === 'play' && !G.over) { mode = 'pause'; $('pq').textContent = G.dist > FREE && risk() > 0 ? `Ha kilépsz, az összes pénzed (${num(risk())} érme) itt marad a pályán.` : ''; ui(); $('res').focus(); } }
 function resume() { if (mode === 'pause') { Sound.wake(); mode = 'play'; keys = {}; acc = 0; ui(); } }
 
 /* ---- Gombok ---- */
 const on = (i, f) => $(i).onclick = e => { Sound.wake(); Sound.click(); f(e); };
 $('pz').innerHTML = ico('pause'); $('gear').innerHTML = ico('gear'); $('tutx').innerHTML = ico('x'); $('prev').innerHTML = ico('l'); $('next').innerHTML = ico('r'); $('nadei').innerHTML = ico('nade'); $('slowi').innerHTML = ico('slow'); $('bx').innerHTML = ico('x'); for (const b of document.querySelectorAll('.back')) { b.innerHTML = ico('x'); b.onclick = () => { Sound.click(); tab = 'play'; menuUi(); }; }
-on('play', () => go(save.pick)); on('again', () => G.day ? goDay() : G.endless ? go(1, true) : go(save.pick)); on('home', menu); on('pz', pause); on('res', resume); on('quit', () => { bank(true); store(); menu(); });
+on('play', () => go(save.pick)); on('again', () => G.day ? goDay() : G.endless ? go(1, true) : go(save.pick)); on('home', menu); on('pz', pause); on('res', resume); on('quit', () => { bank(G.dist > FREE); store(); menu(); });
 on('prev', () => { save.pick--; store(); menuUi(); }); on('next', () => { save.pick++; store(); menuUi(); }); on('gear', () => { tab = tab === 'set' ? 'play' : 'set'; menuUi(); }); for (const k of ['base', 'day']) on('o-' + k, () => { tab = k; menuUi(); }); on('dayb', () => goDay());
 on('bback', () => { tab = 'play'; save.back = 0; store(); menuUi(); }); on('bx', () => { tab = 'base'; menuUi(); });
-on('o-end', () => go(1, true));
+on('o-end', () => go(1, true)); on('o-bag', () => bagUi()); on('e-bag', () => bagUi()); on('bagb', () => bagOpen()); on('bagx', () => menu());
 on('help', () => { run3 = null; tutUi(TUT.filter(t => t.on ? t.on() : t.at <= save.lvl), 'Bemutató', 'Amivel eddig találkozhattál:'); });
 on('tutb', () => { if (run3) start(...run3); else menu(); }); on('tutx', () => menu()); $('tuto').onchange = e => { save.tutOn = !e.target.checked; Sound.click(); store(); };
 for (const k of ['snd', 'mus']) on(k, () => { save[k] = !save[k]; Sound.set(k, save[k]); store(); menuUi(); });
@@ -210,12 +228,12 @@ addEventListener('keydown', e => {
   if (/^(KeyW|ArrowUp)$/.test(e.code) && mode === 'play') { e.preventDefault(); if (!e.repeat) S.guard(true); }
   if (e.code === 'KeyH' && mode === 'play' && !e.repeat) callHeli();
   if (e.code === 'KeyE' && mode === 'play' && !e.repeat) callBoss();
-  if (mode === 'perk' && /^(Digit|Numpad)[123]$/.test(e.code)) $('cards').children[e.code.slice(-1) - 1].click(); if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (mode === 'pause') resume(); else if (mode === 'tut') menu(); else if (mode === 'menu' && tab !== 'play') { tab = tab === 'bld' ? 'base' : 'play'; menuUi(); } else pause(); } });
+  if (mode === 'perk' && /^(Digit|Numpad)[123]$/.test(e.code)) $('cards').children[e.code.slice(-1) - 1].click(); if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (mode === 'pause') resume(); else if (mode === 'tut' || mode === 'bag') menu(); else if (mode === 'menu' && tab !== 'play') { tab = tab === 'bld' ? 'base' : 'play'; menuUi(); } else pause(); } });
 addEventListener('keyup', e => { if (/^(KeyW|ArrowUp)$/.test(e.code)) S.guard(false); if (K[e.code]) keys[K[e.code]] = 0; if (e.code === 'Space' && mode === 'play') e.preventDefault(); });
 addEventListener('blur', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.stop(); } else if (mode !== 'load') Sound.wake(); }); addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---- Főciklus: a logika mindig 1/60 mp-es lépésekben fut ---- */
-const DT = 1 / 60, later = [...Object.keys(S.PERKS).map(k => PIC[k] || k), ...S.UPS.map(u => u.k), 'frag', ...S.HEROES.map(h => h.k), ...[0, 1, 2, 3].flatMap(i => ['b' + i, 'p' + i]), 'guard', 'cata', 'spitter', 'shield', 'signs', 'saw', 'block', 'walker', 'pile', 'remote']; // a képek a menüben, képkockánként egyesével készülnek
+const DT = 1 / 60, later = [...Object.keys(S.PERKS).map(k => PIC[k] || k), ...S.UPS.map(u => u.k), 'frag', ...S.HEROES.map(h => h.k), ...[0, 1, 2, 3].flatMap(i => ['b' + i, 'p' + i]), 'guard', 'cata', 'spitter', 'shield', 'signs', 'saw', 'block', 'walker', 'pile', 'remote', 'bag0', 'bag1', 'bag2']; // a képek a menüben, képkockánként egyesével készülnek
 function frame(now) {
   requestAnimationFrame(frame); if ((mode === 'menu' || mode === 'tut') && later.length) View.icon(later.pop()); const e = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; if (mode === 'perk' && !G.choose) { mode = 'play'; ui(); } const run = mode === 'play' || mode === 'end', slow = (View.slow > 0 ? .35 : 1) * save.spd / 100;
   if (run) { acc += e * slow; while (acc >= DT) { acc -= DT; S.step(DT, mode === 'play' ? (keys.r ? 1 : 0) - (keys.l ? 1 : 0) : 0); if (G.choose) break; } const l = S.drain(); if (l.length) { View.fx(l, G); if (mode === 'play') { Sound.fx(l); events(l); } } }

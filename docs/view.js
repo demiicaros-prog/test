@@ -2,6 +2,7 @@
 const View = (() => {
   const T = THREE, S = Sim, R = Math.random, clamp = S.clamp;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let stabT = 0;
   let ren, scene, cam, sun, hemi, sky, skyline, road, ground, W = 1, H = 1, ratio = 1, t = 0, biome = -1, shake = 0, kick = 0, cx = 0, slow = 0;
   const sets = {}, uni = { rim: { value: new T.Color('#ffb070') } };
   const o3 = new T.Object3D(), col = new T.Color(), v3 = new T.Vector3();
@@ -85,7 +86,7 @@ const View = (() => {
     sets.soldier = new Crowd(Models.soldier(), 90); for (const h of S.HEROES) sets[h.k] = new Crowd(Models.soldier({ hero: h.k, ...SKIN[h.k] }), 4);
     for (const [k, c] of Object.entries(Object.fromEntries(S.UNITS.map(k => [k, SKIN[k]])))) sets[k] = new Crowd(Models.soldier({ hero: k, ...c }), 6);
     Models.GUNS.forEach((f, i) => sets['gun' + i] = new Crowd(f().done(), 70)); for (const k in Models.ZOMBIES) Models.ZOMBIES[k].forEach((f, i) => sets[k + i] = new Crowd(f(), k === 'brute' ? 24 : k === 'cata' ? 5 : 110)); Models.BOSSES.forEach((f, i) => sets['boss' + i] = new Crowd(f(), 3));
-    for (const [k, n] of [['box', 8], ['cage', 8], ['bomb', 8], ['block', 50], ['arrow', 10], ['arrowL', 10], ['divider', 40], ['signs', 6], ['saw', 8], ['spikes', 60], ['totem', 4], ['wave', 80], ['cleaver', 10], ['stone', 8], ['guard', 12], ['pile', 1], ['heli', 1], ['rotor', 1], ['ladder', 1], ['drone', 3]]) sets[k] = new Crowd(Models.P[k](), n);
+    for (const [k, n] of [['box', 8], ['cage', 8], ['bomb', 8], ['block', 50], ['arrow', 10], ['arrowL', 10], ['divider', 40], ['signs', 6], ['saw', 8], ['spikes', 60], ['totem', 4], ['wave', 80], ['cleaver', 10], ['stone', 8], ['guard', 12], ['barb0', 3], ['barb1', 3], ['barb2', 3], ['pile', 1], ['heli', 1], ['rotor', 1], ['ladder', 1], ['drone', 3]]) sets[k] = new Crowd(Models.P[k](), n);
 
     const soft = tex(canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(.35, 'rgba(255,255,255,.55)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }));
     const blob = tex(canvas(128, 128, g => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * 6.283, r = 34 + Math.sin(i * 2.6) * 9 + Math.sin(i * 5.1) * 6; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } g.fill(); for (let i = 0; i < 12; i++) { const a = R() * 6.28, r = 45 + R() * 16; g.beginPath(); g.arc(64 + Math.cos(a) * r, 64 + Math.sin(a) * r, 2 + R() * 4, 0, 7); g.fill(); } }));
@@ -126,7 +127,7 @@ const View = (() => {
     baseG = new T.Group; baseG.visible = false; scene.add(baseG);
     nadeG = Object.fromEntries(Object.entries(Models.NADES).map(([k, f]) => [k, f()])); bomb = new T.Mesh(nadeG.frag, new T.MeshLambertMaterial({ vertexColors: true })); bomb.scale.setScalar(.95);
     miniF = new Flock(nadeG.frag, new T.MeshLambertMaterial({ vertexColors: true }), 24); bomb.castShadow = true; scene.add(bomb);
-    partG = Models.PART.map(f => f().done()); partM = new T.Mesh(partG[0], bomb.material); partM.castShadow = true; partM.visible = false; scene.add(partM);
+    partG = [...Models.PART.map(f => f().done()), ...Models.BAG.map(f => f())]; partM = new T.Mesh(partG[0], bomb.material); partM.castShadow = true; partM.visible = false; scene.add(partM);
 
     // időjárás
     const n = 420; wp = new Float32Array(n * 3); for (let i = 0; i < n; i++) wp.set([(R() - .5) * 34, R() * 14, 8 - R() * 50], i * 3); const wg = new T.BufferGeometry; wg.setAttribute('position', new T.BufferAttribute(wp, 3)); weather = new T.Points(wg, new T.PointsMaterial({ map: soft, transparent: true, depthWrite: false })); weather.frustumCulled = false; scene.add(weather);
@@ -199,6 +200,8 @@ const View = (() => {
       else if (e.t === 'tick') puff(e.x, 1.6, e.z, 1.6, cyan, .14, 'g');
       else if (e.t === 'gain') { for (let i = 0; i < 10; i++) puff(e.x + (R() - .5) * 3, .2, (R() - .5) * 3, .5, cyan, .5 + R() * .3, 'g', 4); }
       else if (e.t === 'lose') { cube(e.x, 1, 1, blood, Math.min(10, 2 + e.n)); if (e.n > 2) shake = Math.max(shake, .3); }
+      else if (e.t === 'stab') { stabT = 1; cube(e.x, 1, Math.max(e.z, 1.4), gut, 6); for (let i = 0; i < 4; i++) puff(e.x + (R() - .5), .9 + R() * .6, 3, .7, hotC, .2, 'g', 3); }
+      else if (e.t === 'snap') { for (const c of ['#9a6234', '#c3c8ce']) cube(e.x, .7, 2, new T.Color(c), 12); for (let i = 0; i < 8; i++) puff(e.x + (R() - .5) * 3, .5, 2, 1.3, dust, .5, 's', 1); shake = Math.max(shake, .4); }
       else if (e.t === 'bite') cube(e.x, 1, e.z, gut, 5);
       else if (e.t === 'splash') { puff(e.x, .6, 0, e.r * 3, acid, .35, 'g'); cube(e.x, .2, 0, acid, 14, 7, .16); stain(e.x, 0, e.r * 2.2, acid); }
       else if (e.t === 'slam') { boomAt(e.x, e.z, 2.3, red); cube(e.x, .2, e.z, dust, 22, 9, .22); shake = Math.max(shake, .6); }
@@ -207,6 +210,7 @@ const View = (() => {
       else if (e.t === 'block') { cube(e.x, 2.2, .8, dust, 26, 9, .2); puff(e.x, 2, .8, 4, cyan, .25, 'g'); for (let i = 0; i < 6; i++) puff(e.x + (R() - .5) * 3, 1.8, .8, 1.6, dust, .5, 's', 1); shake = Math.max(shake, .3); }
       else if (e.t === 'parry') { slow = .32; shake = Math.max(shake, .5); puff(e.x, 2, .8, 8, hotC, .25, 'g'); for (let i = 0; i < 26; i++) { const a = i * .242; puff(e.x + Math.cos(a) * 2.4, 2 + Math.sin(a) * 1.6, .8, 1.3, gold, .35 + R() * .25, 'g', 1); } const q = ring.find(m => m.t >= 1) || ring[0]; q.t = 0; q.r = 6; q.position.set(e.x, .12, 0); }
       else if (e.t === 'soul') { for (const r of [3, 7, 12]) boomAt(e.x + (R() - .5) * 2, e.z + r * .9, r * .55, gold); for (let i = 0; i < 60; i++) { const a = i * .5, d = 2 + R() * 9; puff(e.x + Math.cos(a) * d, .4 + R() * 2, e.z + Math.sin(a) * d + 2, 2.2, R() < .5 ? gold : hotC, .4 + R() * .6, 'g', 3); } const q = ring.find(m => m.t >= 1) || ring[0]; q.t = 0; q.r = 15; q.position.set(e.x, .12, 0); for (let i = 0; i < 18 && flies.length < 60; i++) flies.push({ x: e.x + (R() - .5) * 2, y: 1, z: e.z, vx: (R() - .5) * 8, vy: 6 + R() * 5, t: 0 }); shake = 1; slow = .25; }
+      else if (e.t === 'bag') { if (!e.boss) { part = { x: e.x, z: e.z, t: 0 }; partM.geometry = partG[4 + e.b]; } for (let i = 0; i < 16; i++) puff(e.x + (R() - .5) * 3, R() * 3, e.z, 1.2, gold, .6, 'g', 3); }
       else if (e.t === 'soullost') for (let i = 0; i < 12; i++) puff(e.x + (R() - .5) * 2, R(), -3, 1.4, smk, .7, 's', 2);
       else if (e.t === 'summon') { for (let i = 0; i < 20; i++) puff(G.al ? G.al.x + (R() - .5) * 2 : 0, R() * 14, 9, 1.6, gold, .5 + R() * .3, 'g', -6); }
       else if (e.t === 'land') { const c = WAVE[e.b]; for (const r of e.n ? [3.5] : [3.5, 7]) { boomAt(e.x, e.z + r - 3.5, r, c); } for (let i = 0; i < (e.n ? 14 : 30); i++) { const a = i * .6; puff(e.x + Math.cos(a) * (2 + R() * 4), .5, e.z + Math.sin(a) * (2 + R() * 9) + 3, 2.4, R() < .4 ? dust : c, .4 + R() * .5, R() < .4 ? 's' : 'g', 2, 1); } cube(e.x, .3, e.z, dust, 26, 13, .26); shake = Math.max(shake, e.n ? .7 : 1); }
@@ -284,6 +288,7 @@ const View = (() => {
       if (f.k === 'skull') glow.add(f.x, 1.2, f.z, 2.2, col.set('#1a7a45'), cam.quaternion);
       if (f.z < 112) sets[k].add(f.x, f.k === 'skull' ? .3 + Math.sin(t * 7 + f.s) * .2 : f.y || 0, f.z, f.z < 30 && (S.CHASE[f.k] || f.k === 'boss') ? clamp((G.x - f.x) * .12, -.6, .6) : Math.sin(f.s * 5) * .25, s, t * spd * (f.cold > 0 ? .5 : 1) + f.s * 3, amp, f.hit > 0 ? (f.k === 'boss' ? .04 : S.FOES[f.k].w > 1 ? .13 : .9) : warnHit, rx, tintOf(f, f.k === 'boss' ? 0 : f.cold));
     }
+    stabT = Math.max(0, stabT - dt * 6); if (G.armor > 0 && !menu && !G.out) { const c = n < 2 ? 1 : n < 4 ? 2 : 3, q = G.armor / Math.max(1, G.armorM), s = sets['barb' + (q > .6 ? 0 : q > .25 ? 1 : 2)]; for (let i = 0; i < c; i++) s.add(G.x + (i - (c - 1) / 2) * 1.44 * (G.sq ?? 1), 0, 2.5 - stabT * .4, 0, 1.4, 0, 0, stabT * .4); } // tüskék: a kopás látszik, szám nincs
     if (G.gu >= 0 && !menu) for (let i = 0; i < n; i++) { const p = S.POS[i], k = Math.min(1, G.gu / .08), x = G.x + p[0] * (G.sq ?? 1); sets.guard.add(x, 1.1 + k * 1.05, p[1] + .5, Math.PI, 1.15, 0, 0, G.gu < S.PARRY ? .35 : 0, .55); if (G.gu < S.PARRY) glow.add(x, 2.1, p[1] + .5, 1.8, fireG, cam.quaternion); }
     for (const f of G.foes) if (f.k === 'cata' && f.stay > 0 && f.atk < 1.6 && f.z < 60) sets.stone.add(f.x, 3.75, f.z + 2, f.s, 1);
     if (G.pile && G.pile.z < 95 && !menu) { const p = G.pile; sets.pile.add(p.x, 0, p.z, Math.sin(t) * .3, 1.25, 0, 0); glow.add(p.x, 1, p.z, 5 + Math.sin(t * 5) * .6, col.setRGB(.6, .42, .08), cam.quaternion); for (let y = 2; y < 11; y += 1.5) glow.add(p.x, y, p.z, 2.2 - y * .1, col.setRGB(.2, .14, .03), cam.quaternion); if (R() < .4) puff(p.x + (R() - .5) * 2, .5, p.z, .5, gold, .9, 'g', 3); }
