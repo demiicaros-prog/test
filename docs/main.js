@@ -2,13 +2,13 @@
 {
 const $ = i => document.getElementById(i), S = Sim, clamp = S.clamp;
 const ICO = { snd: 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11', sndx: 'M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4', mus: 'M9 18V6l10-2v12M9 18a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zM19 16a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z', musx: 'M9 18V6l10-2v12M9 18a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zM3 3l18 18',
-  help: 'M8.5 8.5a3.6 3.6 0 117 1c0 2.4-3.4 2.6-3.4 5M12.1 19v.2', pause: 'M8 5v14M16 5v14', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6L6 18', up: 'M12 20V5M5 12l7-7 7 7', hero: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 3.5-7 8-7s8 2 8 7', inf: 'M7.5 8.5a3.5 3.5 0 100 7c4 0 5-7 9-7a3.5 3.5 0 110 7c-4 0-5-7-9-7z', base: 'M3 21V10l9-7 9 7v11zM9 21v-7h6v7', day: 'M4 6h16v15H4zM4 11h16M8 3v5M16 3v5M12 13v5M9.5 15.5h5', slow: 'M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9', nade: 'M12 9a6 6 0 100 12 6 6 0 000-12zM10 9V5h5M15 5l4 3v4M10 5a2 2 0 11-3-2' };
+  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', pause: 'M8 5v14M16 5v14', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6L6 18', up: 'M12 20V5M5 12l7-7 7 7', hero: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 3.5-7 8-7s8 2 8 7', inf: 'M7.5 8.5a3.5 3.5 0 100 7c4 0 5-7 9-7a3.5 3.5 0 110 7c-4 0-5-7-9-7z', base: 'M3 21V10l9-7 9 7v11zM9 21v-7h6v7', day: 'M4 6h16v15H4zM4 11h16M8 3v5M16 3v5M12 13v5M9.5 15.5h5', slow: 'M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9', nade: 'M12 9a6 6 0 100 12 6 6 0 000-12zM10 9V5h5M15 5l4 3v4M10 5a2 2 0 11-3-2' };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
 const star = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.2l1.5-7L2 9.4l7-.8z" fill="${on ? '#ffc62e' : '#1c101b99'}" stroke="${on ? '#b96d08' : '#fff6e655'}" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
 const num = n => Math.floor(n).toLocaleString('hu-HU');
 
 /* ---- Mentés ---- */
-const KEY = 'hordakapu2', clean = () => ({ lvl: 1, pick: 1, coins: 0, up: Object.fromEntries(S.UPS.map(u => [u.k, 0])), hero: 'kapitany', stars: {}, best: 0, hl: {}, own: {}, nt: 'frag', parts: [0, 0, 0, 0], sum: -1, sp: 0, v: 3, back: 0, day: 0, streak: 0, snd: true, mus: true, tut: {}, tutOn: true });
+const KEY = 'hordakapu2', clean = () => ({ lvl: 1, pick: 1, coins: 0, up: Object.fromEntries(S.UPS.map(u => [u.k, 0])), hero: 'kapitany', stars: {}, best: 0, hl: {}, own: {}, nt: 'frag', parts: [0, 0, 0, 0], sum: -1, sp: 0, v: 3, back: 0, day: 0, streak: 0, snd: true, mus: true, tut: {}, tutOn: true, spd: 100 });
 let save = clean();
 const merge = o => { if (o?.up && !o.parts) { o = { ...o, parts: [0, 0, 0, 0] }; for (const l in o.stars || {}) o.parts[(l - 1) % 4] = Math.min(S.PARTS, o.parts[(l - 1) % 4] + 1); } // a korábban teljesített pályák főellenségei is számítanak
   if (o?.up && !o.tut) { o = { ...o, tut: {} }; for (const t of TUT) if (t.at && t.at < S.CATA && t.at < (o.lvl || 1)) o.tut[t.k] = 1; } // aki már túl van rajta, annak nem kell
@@ -31,7 +31,7 @@ function ui() {
   if (mode === 'menu') menuUi();
 }
 function menuUi() {
-  for (const t of ['play', 'base', 'bld', 'day']) $('t-' + t).hidden = t !== tab;
+  for (const t of ['play', 'base', 'bld', 'day', 'set']) $('t-' + t).hidden = t !== tab;
   for (const k of ['snd', 'mus']) { $(k).innerHTML = ico(save[k] ? k : k + 'x'); $(k).classList.toggle('off', !save[k]); $(k).ariaLabel = (k === 'snd' ? 'Hang' : 'Zene') + (save[k] ? ' kikapcsolása' : ' bekapcsolása'); }
   $('coins').textContent = num(save.coins); $('pick').textContent = save.pick + '. pálya'; $('biome').textContent = View.BIOMES[biomeOf(save.pick)].n; $('st').innerHTML = [1, 2, 3].map(i => star((save.stars[save.pick] || 0) >= i)).join('');
   $('prev').disabled = save.pick < 2; $('next').disabled = save.pick >= save.lvl; View.setBiome(biomeOf(save.pick));
@@ -145,9 +145,9 @@ function resume() { if (mode === 'pause') { Sound.wake(); mode = 'play'; keys = 
 
 /* ---- Gombok ---- */
 const on = (i, f) => $(i).onclick = e => { Sound.wake(); Sound.click(); f(e); };
-$('pz').innerHTML = ico('pause'); $('help').innerHTML = ico('help'); $('tutx').innerHTML = ico('x'); $('prev').innerHTML = ico('l'); $('next').innerHTML = ico('r'); $('nadei').innerHTML = ico('nade'); $('slowi').innerHTML = ico('slow'); $('bx').innerHTML = ico('x'); for (const b of document.querySelectorAll('.back')) { b.innerHTML = ico('x'); b.onclick = () => { Sound.click(); tab = 'play'; menuUi(); }; }
+$('pz').innerHTML = ico('pause'); $('gear').innerHTML = ico('gear'); $('tutx').innerHTML = ico('x'); $('prev').innerHTML = ico('l'); $('next').innerHTML = ico('r'); $('nadei').innerHTML = ico('nade'); $('slowi').innerHTML = ico('slow'); $('bx').innerHTML = ico('x'); for (const b of document.querySelectorAll('.back')) { b.innerHTML = ico('x'); b.onclick = () => { Sound.click(); tab = 'play'; menuUi(); }; }
 on('play', () => go(save.pick)); on('again', () => G.day ? goDay() : G.endless ? go(1, true) : go(save.pick)); on('home', menu); on('pz', pause); on('res', resume); on('quit', () => { bank(); store(); menu(); });
-on('prev', () => { save.pick--; store(); menuUi(); }); on('next', () => { save.pick++; store(); menuUi(); }); for (const k of ['base', 'day']) on('o-' + k, () => { tab = k; menuUi(); }); on('dayb', () => goDay());
+on('prev', () => { save.pick--; store(); menuUi(); }); on('next', () => { save.pick++; store(); menuUi(); }); on('gear', () => { tab = tab === 'set' ? 'play' : 'set'; menuUi(); }); for (const k of ['base', 'day']) on('o-' + k, () => { tab = k; menuUi(); }); on('dayb', () => goDay());
 on('bback', () => { tab = 'play'; save.back = 0; store(); menuUi(); }); on('bx', () => { tab = 'base'; menuUi(); });
 on('o-end', () => go(1, true));
 on('help', () => { run3 = null; tutUi(TUT.filter(t => t.k === 'sum' ? save.sum >= 0 : t.at <= save.lvl), 'Bemutató', 'Amivel eddig találkozhattál:'); });
@@ -163,7 +163,7 @@ $('list').onclick = e => {
   const y = $('t-bld').scrollTop; store(); menuUi(); $('t-bld').scrollTop = y; $(b.id)?.focus({ preventScroll: true });
 };
 $('cards').onclick = e => { const b = e.target.closest('button'); if (!b || !G.choose) return; S.pick(b.dataset.k); mode = 'play'; acc = 0; ui(); };
-let sure = 0; $('wipe').onclick = () => { if (!sure) { $('wipe').textContent = 'Biztosan törlöd? Nyomd meg újra.'; sure = setTimeout(() => { sure = 0; $('wipe').textContent = 'Haladás törlése'; }, 4000); return; } clearTimeout(sure); sure = 0; $('wipe').textContent = 'Haladás törlése'; save = { ...clean(), snd: save.snd, mus: save.mus, tutOn: save.tutOn }; store(); menu(); };
+let sure = 0; $('wipe').onclick = () => { if (!sure) { $('wipe').textContent = 'Biztosan törlöd? Nyomd meg újra.'; sure = setTimeout(() => { sure = 0; $('wipe').textContent = 'Haladás törlése'; }, 4000); return; } clearTimeout(sure); sure = 0; $('wipe').textContent = 'Haladás törlése'; save = { ...clean(), snd: save.snd, mus: save.mus, tutOn: save.tutOn, spd: save.spd }; store(); menu(); };
 $('guard').onpointerdown = e => { e.preventDefault(); if (mode !== 'play') return; S.guard(true); try { $('guard').setPointerCapture(e.pointerId); } catch { } };
 $('guard').onpointerup = $('guard').onpointercancel = () => S.guard(false);
 $('sum').onpointerdown = e => { e.preventDefault(); if (mode === 'play') callBoss(); };
@@ -174,6 +174,12 @@ $('nade').onpointerdown = e => { e.preventDefault(); if (mode === 'play') S.nade
 let slowAt = 0, slowWas = false;
 $('slow').onpointerdown = e => { e.preventDefault(); if (mode !== 'play') return; slowWas = G.sl; slowAt = performance.now(); S.slowOn(true); try { $('slow').setPointerCapture(e.pointerId); } catch { } };
 $('slow').onpointerup = $('slow').onpointercancel = () => { if (mode === 'play' && slowAt && (slowWas || performance.now() - slowAt > 350)) S.slowOn(false); slowAt = 0; };
+
+/* A játék sebessége: az egész szimulációt és a látványt egyszerre lassítja vagy gyorsítja */
+const spds = [...document.querySelectorAll('.spd')];
+function setSpd(v) { save.spd = clamp(Math.round(v / 5) * 5 || 100, 50, 130); for (const s of spds) { s.querySelector('b').textContent = save.spd + '%'; s.querySelector('input').value = save.spd; } }
+for (const s of spds) { s.querySelector('input').oninput = e => { setSpd(+e.target.value); store(); }; for (const b of s.querySelectorAll('button')) b.onclick = () => { Sound.click(); setSpd(save.spd + +b.dataset.d); store(); }; }
+setSpd(save.spd);
 
 /* ---- Irányítás ---- */
 const cv = $('c'), perPx = () => { const [a] = View.project(0, 0, 0), [b] = View.project(1, 0, 0); return 1 / Math.max(8, b - a); }; let drag = null, px = 0;
@@ -193,7 +199,7 @@ addEventListener('blur', pause); document.addEventListener('visibilitychange', (
 /* ---- Főciklus: a logika mindig 1/60 mp-es lépésekben fut ---- */
 const DT = 1 / 60, later = [...Object.keys(S.PERKS).map(k => PIC[k] || k), ...S.UPS.map(u => u.k), 'frag', ...S.HEROES.map(h => h.k), ...[0, 1, 2, 3].flatMap(i => ['b' + i, 'p' + i]), 'guard', 'cata', 'spitter', 'shield', 'signs', 'saw', 'block']; // a képek a menüben, képkockánként egyesével készülnek
 function frame(now) {
-  requestAnimationFrame(frame); if ((mode === 'menu' || mode === 'tut') && later.length) View.icon(later.pop()); const e = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; if (mode === 'perk' && !G.choose) { mode = 'play'; ui(); } const run = mode === 'play' || mode === 'end', slow = View.slow > 0 ? .35 : 1;
+  requestAnimationFrame(frame); if ((mode === 'menu' || mode === 'tut') && later.length) View.icon(later.pop()); const e = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; if (mode === 'perk' && !G.choose) { mode = 'play'; ui(); } const run = mode === 'play' || mode === 'end', slow = (View.slow > 0 ? .35 : 1) * save.spd / 100;
   if (run) { acc += e * slow; while (acc >= DT) { acc -= DT; S.step(DT, mode === 'play' ? (keys.r ? 1 : 0) - (keys.l ? 1 : 0) : 0); if (G.choose) break; } const l = S.drain(); if (l.length) { View.fx(l, G); if (mode === 'play') { Sound.fx(l); events(l); } } }
   if (mode === 'menu' && tab === 'base') S.BASE.forEach((u, i) => { const [x, y] = View.baseSpot(u.k, save.up); bl[i].style.transform = `translate(${clamp(x, 92, innerWidth - 72)}px,${y}px) translate(-50%,-100%)`; });
   View.render(G, e * (run ? slow : 1), { base: mode === 'menu' && (tab === 'base' || tab === 'bld') ? save.up : null, sel: tab === 'bld' ? sel : null, menu: mode === 'menu' || mode === 'tut' || mode === 'load', run, measure: run });
@@ -204,7 +210,7 @@ function frame(now) {
   }
 }
 async function boot(d) {
-  if (d?.save) merge(d.save);
+  if (d?.save) { merge(d.save); setSpd(save.spd); }
   if (!window.THREE) { $('loadt').textContent = 'A 3D motor nem töltődött be. Ellenőrizd az internetkapcsolatot, majd frissítsd az oldalt.'; return; }
   await new Promise(r => setTimeout(r, 30));
   try { View.init(cv); } catch (e) { console.error(e); $('loadt').textContent = 'A böngésző nem tud 3D grafikát megjeleníteni (WebGL). Próbáld másik böngészőben.'; return; }
