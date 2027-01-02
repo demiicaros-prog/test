@@ -196,6 +196,28 @@ $('list').onclick = e => {
   const y = $('t-bld').scrollTop; store(); menuUi(); $('t-bld').scrollTop = y; $(b.id)?.focus({ preventScroll: true });
 };
 $('cards').onclick = e => { const b = e.target.closest('button'); if (!b || !G.choose) return; S.pick(b.dataset.k); mode = 'play'; acc = 0; ui(); };
+/* ---- Mentési kód: a teljes mentés szövegként, ellenőrző összeggel. Betöltéskor csak az ismert mezők és típusok maradnak ---- */
+const hash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const toCode = () => { const b = btoa(JSON.stringify({ ...save, back: 0 })); return 'HK1.' + b + '.' + hash(b); };
+function fromCode(t) {
+  const m = /^HK1\.([A-Za-z0-9+/=]+)\.([a-z0-9]+)$/.exec(t.replace(/\s/g, '')); if (!m || hash(m[1]) !== m[2]) return null;
+  let o; try { o = JSON.parse(atob(m[1])); } catch { return null; } if (!o || o.v !== 3 || !o.up) return null;
+  const num0 = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : a, c = clean(), big = 1e9, nums = (v, n, b) => Array.from({ length: n }, (_, i) => num0(v?.[i], 0, b)), dict = (v, b) => Object.fromEntries(Object.entries(v || {}).filter(([k]) => /^\w{1,12}$/.test(k)).map(([k, n]) => [k, num0(+n, 0, b)]));
+  for (const k in c) if (typeof c[k] === 'number' && Number.isFinite(o[k])) c[k] = clamp(o[k], k === 'sum' ? -1 : 0, big); else if (typeof c[k] === 'boolean' && typeof o[k] === 'boolean') c[k] = o[k];
+  for (const u of S.UPS) c.up[u.k] = Math.floor(num0(o.up[u.k], 0, u.max)); c.lvl = Math.max(1, Math.floor(c.lvl)); c.pick = clamp(Math.floor(c.pick), 1, c.lvl); c.sum = clamp(c.sum, -1, 3); c.sp = Math.min(c.sp, S.SNEED); c.heli = Math.min(3, c.heli); c.spd = clamp(c.spd, 50, 130);
+  c.parts = nums(o.parts, 4, S.PARTS); c.kb = nums(o.kb, 4, big); c.bags = nums(o.bags, 3, 9999); c.stars = dict(o.stars, 3); c.hl = dict(o.hl, S.HMAX); c.own = dict(o.own, 1); c.tut = dict(o.tut, 1);
+  if (S.NADES.includes(o.nt)) c.nt = o.nt; if (S.HEROES.some(h => h.k === o.hero && (c.lvl >= h.at || c.own[h.k]))) c.hero = o.hero;
+  const g = o.grave; if (g && /^(l\d{1,4}|e|d)$/.test(g.k)) c.grave = { k: g.k, d: num0(g.d, 25, 1e6), x: num0(g.x, -3, 3), c: Math.round(num0(g.c, 0, big)) };
+  return c;
+}
+let putOk = 0; const cmsg = t => { $('cmsg').textContent = t; };
+on('cget', async () => { const b = $('cbox'); putOk = 0; $('cput').textContent = 'Kód betöltése'; b.hidden = false; b.readOnly = true; b.value = toCode(); let ok = false; try { await navigator.clipboard.writeText(b.value); ok = true; } catch { b.focus(); b.select(); try { ok = document.execCommand('copy'); } catch { } } cmsg(ok ? 'Kimásolva. Küldd el magadnak, és a másik eszközön itt töltsd be.' : 'Jelöld ki a kódot, és másold ki.'); });
+on('cput', () => {
+  const b = $('cbox'); if (b.hidden || b.readOnly) { b.hidden = b.readOnly = false; b.value = ''; putOk = 0; b.focus(); return cmsg('Illeszd be a kódot, majd nyomd meg újra a betöltést.'); }
+  const c = fromCode(b.value); if (!c) { putOk = 0; $('cput').textContent = 'Kód betöltése'; return cmsg('Ez a kód hibás vagy hiányos. Másold ki újra az egészet.'); }
+  if (putOk !== b.value) { putOk = b.value; $('cput').textContent = 'Igen, felülírom'; return cmsg(`A kódban: ${c.lvl}. pálya, ${num(c.coins)} érme. Az itteni haladásod (${save.lvl}. pálya) elvész. Biztos?`); }
+  save = c; store(); putOk = 0; b.value = ''; b.hidden = true; $('cput').textContent = 'Kód betöltése'; setSpd(save.spd); menu(); cmsg('');
+});
 let sure = 0; $('wipe').onclick = () => { if (!sure) { $('wipe').textContent = 'Biztosan törlöd? Nyomd meg újra.'; sure = setTimeout(() => { sure = 0; $('wipe').textContent = 'Haladás törlése'; }, 4000); return; } clearTimeout(sure); sure = 0; $('wipe').textContent = 'Haladás törlése'; save = { ...clean(), snd: save.snd, mus: save.mus, tutOn: save.tutOn, spd: save.spd }; store(); menu(); };
 const callHeli = () => { if (save.heli > 0 && S.rescue()) { save.heli--; store(); hud(); } };
 $('heli').onpointerdown = e => { e.preventDefault(); if (mode === 'play') callHeli(); };

@@ -180,3 +180,6 @@ section{display:grid;gap:12px}
 #o-bag{background:#ffe08a}#o-bag .pic{width:44px;height:44px}#bagi{display:grid;place-items:center;min-height:170px}#bagi .pic{width:170px;height:170px;border-radius:26px}#bagi.new .pic{animation:pop .45s cubic-bezier(.2,1.6,.4,1)}#bagi.old .pic{animation:wob 1.6s ease-in-out infinite}#bagt{min-height:48px}
 @keyframes pop{from{transform:scale(.2) rotate(-20deg)}}@keyframes wob{20%{transform:rotate(-5deg)}40%{transform:rotate(5deg)}60%{transform:none}}
 @media(max-height:520px){#bag .box{max-width:620px;gap:6px;padding-block:10px;grid-template-columns:auto 1fr 1fr;align-items:center}#bagi{grid-row:1/4;min-height:0}#bagi .pic{width:130px;height:130px}#bagh,#bagt{grid-column:2/4}#bag .go{min-height:50px;font-size:19px}}
+
+/* Mentési kód */
+.code{display:grid;gap:8px;text-align:left}.code .tab{display:block}.code p{font-size:17px}.code small{line-height:1.35}.code .tab{justify-content:center;text-align:center;min-height:48px;padding:8px}#cbox{width:100%;box-sizing:border-box;border:0;border-radius:12px;padding:10px;font:13px/1.35 monospace;background:#1b1226;color:#fff;resize:none;word-break:break-all;user-select:text;-webkit-user-select:text}#cmsg:empty{display:none}#cmsg{color:#ffd84d}

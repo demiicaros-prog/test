@@ -37,5 +37,7 @@ A haladás a böngésző helyi tárolójában van, eszközök között nem szink
 - Mentőhelikopter (`rescue`): ritka zsákmány (`REMOTE`), `RESCUE` mp múlva kiviszi a csapatot az érmékkel.
 - Zsákbamacska (`BAGS`, `unbag`, `save.bags`): csak a végtelen módban, `BAGM` méterenként és főellenség után. Fejlesztés, érme vagy távirányító; a bontatlan zsák halálkor is megmarad.
 - Tüskék (`stab`, `G.armor`, `BARB`): a régi páncél helyett. Felnyársalja, aki nekimegy, kopik, majd széttörik.
+- Mentési kód (`toCode`, `fromCode`): a Beállításokban; új mentési mezőt a `fromCode`-ban is fel kell venni, ha nem szám vagy igaz/hamis.
+- A főellenség legalább `last` másodpercnyi tűzerőt kibír, a csapat erejéhez igazodva.
 - Napi kihívás: a helyi dátumból számolt pálya és szabály (`daily`, `MODS`).
 - Képek: a menü minden fejlesztése a játék 3D modelljeiből kap képet (`Models.ICON`, `Models.NADES`, `View.icon`), nincs külön képfájl.

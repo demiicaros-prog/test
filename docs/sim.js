@@ -218,7 +218,8 @@ const Sim = (() => {
   function spawnBoss() {
     G.boss = true; G.rage = 0; G.atk = .8; G.last = ''; G.warn = null; G.spots = [];
     const le = G.endless ? 1 + G.next * .3 : G.l, b = G.day ? G.day.boss : (G.endless ? G.bossKills : G.l - 1) % 4;
-    G.hard = hardOf(le); foe('boss', 0, FAR, (1600 + le * 130) * G.hard * (1 - Math.min(.35, le * .05)) * [1, 1, .9, .85][b] * (.7 + G.n / 70), // nagyobb csapat ellen szívósabb
+    const last = le < 4 ? 0 : Math.min(36, 9 + le); // legalább ennyi másodpercnyi tűzerőt kibír, hogy az erős csapat se lője szét azonnal
+    G.hard = hardOf(le); foe('boss', 0, FAR, Math.max(dps() * last, (1600 + le * 130) * G.hard * (1 - Math.min(.35, le * .05)) * [1, 1, .74, .85][b] * (.7 + G.n / 70)), // nagyobb csapat ellen szívósabb
       { b, mode: 'walk', wave: 0 }); emit('boss', { b });
   }
 
@@ -496,11 +497,11 @@ const Sim = (() => {
     if (a === 'combo') { G.warn = warnAt(G.x, .85 * k); for (let i = 0; i < 2 + more; i++) G.queue.push({ T: Math.max(.58, .7 * k) }); }
     if (a === 'double') { const go = i => { const me = lane(G.x), o = LANES.filter(x => x !== me); return [me, o[Math.floor(R() * 2)]]; }, [x, x2] = go(); G.warn = warnAt(x, 1.15 * k, x2); for (let i = 0; i < more; i++) G.queue.push({ T: 1.05 * k, two: 1 }); }
     if (a === 'cleavers' || a === 'globs' || a === 'rocks') for (let i = 0; i < 3 + more; i++) G.blades.push({ x: f.x, aim: 0, z: f.z, wait: .35 + i * .55 * k, v: 24 + Math.min(8, G.l * .5), k: a, t0: 0 });
-    if (a === 'waves' || a === 'stomp') { let g = clamp(G.x + (R() < .5 ? -1 : 1) * 2.8, -3, 3); for (let i = 0; i < 2 + more; i++) { G.waves.push({ g, z: f.z - 1, wait: .25 + i * .85 * k, v: 15, t0: G.t, b: f.b }); g = clamp(g + (g > 0 ? -1 : g < 0 ? 1 : R() < .5 ? -1 : 1) * (2.2 + R() * 1.8), -3, 3); } }
+    if (a === 'waves' || a === 'stomp') { let g = clamp(G.x + (R() < .5 ? -1 : 1) * 2.8, -3, 3); for (let i = 0; i < 2 + more; i++) { G.waves.push({ g, z: f.z - 1, wait: .25 + i * .85 * k, v: 15, t0: G.t, b: f.b }); if (f.b === 2 && G.l > 12 && i) G.blades.push({ x: f.x, aim: 0, z: f.z, wait: .25 + (i + .45) * .85 * k, v: 26, k: 'rocks', t0: 0 }); g = clamp(g + (g > 0 ? -1 : g < 0 ? 1 : R() < .5 ? -1 : 1) * (2.2 + R() * 1.8), -3, 3); } }
     if (a === 'beam') { const side = G.x > 0 ? 1 : -1; G.beam = { side, x: side * 4.8, end: -side * .45, wait: Math.max(.8, 1.05 * k), v: 4.6 / k, t0: G.t, tick: 0 }; }
     if (a === 'leap' || a === 'curse') { const T = 1.5 * k; spot(G.x, 1.9, T, bite(.24), f); Object.assign(G.spots[G.spots.length - 1], { follow: 1, lock: Math.max(.5, .88 - G.l * .04), red: f.b === 0 ? 1 : 2, why: f.b === 0 ? 'A Hentes rád ugrott.' : 'Eltalált az átok.' }); if (a === 'leap') { f.mode = 'jump'; f.jt = T; f.JT = T; emit('roar', {}); } }
     if (a === 'skulls') for (let i = 0; i < 4 + more * 2 + Math.min(4, Math.floor(G.l / 5)); i++) foe('skull', clamp((i % 2 ? 1 : -1) * (1 + R() * 3.4), -4.5, 4.5), f.z - 1 + i * 1.6, 5 * G.hard);
-    if (a === 'charge' || a === 'chain') { f.chain = a === 'chain' ? 1 + more : 0; G.warn = warnAt(G.x, .85 * k); }
+    if (a === 'charge' || a === 'chain') { f.chain = (a === 'chain' ? 1 + more : 0) + (G.l > 12 ? 1 : 0) + (G.l > 17 && f.mad ? 1 : 0); G.warn = warnAt(G.x, .85 * k); }
     if (a === 'rain') { // a savesőben mindig van elérhető száraz hely
       const C = [-3.4, -2.5, -1.5, -.5, .5, 1.5, 2.5, 3.4].filter(c => Math.abs(c - G.x) > 2.9), ok = C.filter(c => !G.obs.some(o => o.k === 'pool' && Math.abs(o.x - c) < 2.4)), T = ok.length ? ok : C, safe = T[Math.floor(R() * T.length)] ?? 3.4; f.spit = .5;
       for (let i = 0; i < 3 + more; i++) { let sx = G.x; if (i) for (let t = 0; t < 12; t++) { sx = (R() - .5) * 8.6; if (Math.abs(sx - safe) > 2.8) break; sx = G.x; } spot(sx, 1.4, (1.05 + i * .12) * k, bite(.15), f); G.spots[G.spots.length - 1].pool = f.mad || G.l > 8; }
@@ -523,7 +524,7 @@ const Sim = (() => {
     if (f.mode === 'hop') { f.z += 30 * dt; f.y = Math.max(0, Math.sin(clamp((f.z - 2) / (BOSSZ - 2), 0, 1) * 3.14) * 5); if (f.z >= BOSSZ) { f.z = BOSSZ; f.y = 0; f.mode = 'idle'; } return; }
     if (f.mode === 'charge') {
       f.z -= 36 * dt;
-      if (!f.did && f.z < rad) { f.did = 1; emit('slam', { x: f.x, z: 0 }); if (Math.abs(G.x - f.x) < 1.8 + rad * .75) { lose(stab(f, bite(.24)), 'A Bika legázolt.'); if (f.dead) return; }; }
+      if (!f.did && f.z < rad) { f.did = 1; emit('slam', { x: f.x, z: 0 }); if (Math.abs(G.x - f.x) < 1.8 + rad * .75) { lose(stab(f, bite(G.l > 12 ? .3 : .24)), 'A Bika legázolt.'); if (f.dead) return; }; }
       if (f.z < -14) { f.mode = 'back'; f.z = 62; f.x = 0; } return;
     }
     if (f.mode === 'back') { f.z -= 38 * dt; if (f.z <= BOSSZ) { f.z = BOSSZ; f.mode = 'idle'; if (f.chain > 0) { f.chain--; G.warn = warnAt(G.x, .75 * pace(f)); } } return; }
