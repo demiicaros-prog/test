@@ -19,7 +19,7 @@ const today = () => { const d = new Date; return Math.floor((d - d.getTimezoneOf
 const streak = () => save.day >= today() - 1 ? save.streak : 0, dayPrize = () => Math.round((250 + save.lvl * 25) * (1 + Math.min(10, save.day === today() ? streak() - 1 : streak()) * .1) / 10) * 10;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 
-let mode = 'load', G, acc = 0, last = 0, keys = {}, tab = 'play', tick = 0, paid = false, hintT = 0, cntZ = 0;
+let mode = 'load', G, acc = 0, last = 0, keys = {}, tab = 'play', tick = 0, paid = false, hintT = 0, cntZ = 0, gunPic = -1;
 const idle = () => ({ foes: [], gates: [], crates: [], shots: [], spots: [], n: 8, x: 0, vx: 0, dist: 0, hero: save.hero, up: save.up, gun: 0, warn: null, bomb: null });
 
 /* ---- Felület ---- */
@@ -39,20 +39,21 @@ function menuUi() {
   S.BASE.forEach((b, i) => { bl[i].textContent = b.n + ' ' + S.blevel(b.k, save.up); bl[i].className = can(b.k) ? 'can' : ''; });
   $('bhint').textContent = save.back ? `Átépült a bázis. A megszűnt fejlesztések árát visszakaptad: ${num(save.back)} érme.` : 'Koppints egy épületre a fejlesztéséhez.';
   if (tab === 'bld') bldUi();
-  if (tab === 'day') { View.setBiome(dn.biome); $('dayi').innerHTML = `<b>${dn.mod.n}</b><div>${dn.mod.d}. A végén: ${S.BOSSES[dn.boss]}.</div><div>${won ? 'A mai jutalom már a tiéd. Holnap új szabály jön.' : 'Jutalom az első győzelemért: <span class="coin">' + num(dayPrize()) + '</span>'}</div><div>${streak() ? streak() + ' napja tart a sorozatod. ' : ''}Minden egymás utáni nap +10% jutalom.</div>`; $('dayb').textContent = won ? 'Újra, érmékért' : 'Indulás'; }
+  if (tab === 'day') { View.setBiome(dn.biome); $('dayi').innerHTML = `<div class="top">${pic({ boom: 'bomber', iron: 'armor', stakes: 'gate' }[dn.mod.k] || dn.mod.k)}<b>${dn.mod.n}</b></div><div>${dn.mod.d}. A végén: ${S.BOSSES[dn.boss]}.</div><div>${won ? 'A mai jutalom már a tiéd. Holnap új szabály jön.' : 'Jutalom az első győzelemért: <span class="coin">' + num(dayPrize()) + '</span>'}</div><div>${streak() ? streak() + ' napja tart a sorozatod. ' : ''}Minden egymás utáni nap +10% jutalom.</div>`; $('dayb').textContent = won ? 'Újra, érmékért' : 'Indulás'; }
 }
 /* ---- Bázis ---- */
 let sel = null, grp = 0;
 const heroPrice = h => has(h) ? hlv(h.k) < S.HMAX ? S.heroCost(hlv(h.k)) : Infinity : h.c;
 const can = b => S.UPS.some(u => u.b === b && save.up[u.k] < u.max && S.cost(u, save.up[u.k]) <= save.coins) || b === 'bar' && S.HEROES.some(h => heroPrice(h) <= save.coins);
+const PIC = { frost: 'ice', medic: 'sani', boom: 'boom' }, pic = (k, c = '') => `<img class="pic ${c}" src="${View.icon(PIC[k] || k)}" alt="">`;
 const dots = (l, m) => `<i class="lvl">${Array.from({ length: m }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</i>`;
-const card = (id, n, l, max, d, c, o) => `<div class="hc${o.pick ? '' : ' solo'}"><button id="h-${id}" data-k="${id}" class="${o.sel ? 'sel' : o.own ? 'own' : ''}" ${o.pick && o.own ? '' : 'disabled'}>${n}${o.own && max ? dots(l, max) : ''}<span>${d}</span></button>${max ? `<button id="b-${id}" data-b="${id}" class="up" ${c === Infinity || save.coins < c ? 'disabled' : ''}>${c === Infinity ? 'Kész' : o.own ? 'Fejlesztés' : 'Megnyitás'}${c === Infinity ? '' : `<em class="coin">${num(c)}</em>`}${o.at || ''}</button>` : ''}</div>`;
+const card = (id, n, l, max, d, c, o) => `<div class="hc${o.pick ? '' : ' solo'}"><button id="h-${id}" data-k="${id}" class="${o.sel ? 'sel' : o.own ? 'own' : ''}" ${o.pick && o.own ? '' : 'disabled'}><div class="top">${pic(id, o.own ? '' : 'lock')}<b>${n}${o.own && max ? dots(l, max) : ''}</b></div><span>${d}</span></button>${max ? `<button id="b-${id}" data-b="${id}" class="up" ${c === Infinity || save.coins < c ? 'disabled' : ''}>${c === Infinity ? 'Kész' : o.own ? 'Fejlesztés' : 'Megnyitás'}${c === Infinity ? '' : `<em class="coin">${num(c)}</em>`}${o.at || ''}</button>` : ''}</div>`;
 function bldUi() {
   const B = S.BASE.find(b => b.k === sel), g = B.g[grp]; $('bn').textContent = B.n; $('chips').innerHTML = B.g.length > 1 ? B.g.map((n, i) => `<button data-i="${i}" class="${i === grp ? 'sel' : ''}">${n}</button>`).join('') : '';
   const U = S.UPS.filter(u => u.b === sel && u.g === g), price = u => save.up[u.k] < u.max ? S.cost(u, save.up[u.k]) : Infinity, col = g === 'Hősök' || U[0].open; $('list').className = col ? 'col' : 'grid';
   $('list').innerHTML = g === 'Hősök' ? S.HEROES.map(h => card(h.k, h.n, hlv(h.k), S.HMAX, h.d(hlv(h.k)), heroPrice(h), { pick: 1, own: has(h), sel: save.hero === h.k, at: has(h) ? '' : `<span>vagy a ${h.at}. pályától</span>` })).join('')
     : col ? (g === 'Fajták' ? card('frag', 'Kézigránát', 0, 0, 'Egy nagy robbanás, ez mindig nálad van', 0, { pick: 1, own: 1, sel: save.nt === 'frag' }) : '') + U.map(u => card(u.k, u.n, save.up[u.k], u.max, u.d(save.up[u.k]), price(u), { pick: g === 'Fajták', own: save.up[u.k] > 0, sel: save.nt === u.k })).join('')
-    : U.map(u => { const l = save.up[u.k], c = price(u), m = c === Infinity; return `<button id="b-${u.k}" data-b="${u.k}" ${m || save.coins < c ? 'disabled' : ''}>${u.n}<span>${u.d(l)}</span><u style="--p:${l / u.max * 100}%"></u><em${m ? '' : ' class="coin"'}>${m ? 'Kész' : num(c)}</em></button>`; }).join('');
+    : U.map(u => { const l = save.up[u.k], c = price(u), m = c === Infinity; return `<button id="b-${u.k}" data-b="${u.k}" ${m || save.coins < c ? 'disabled' : ''}><div class="top">${pic(u.k)}<b>${u.n}</b></div><span>${u.d(l)}</span><u style="--p:${l / u.max * 100}%"></u><em${m ? '' : ' class="coin"'}>${m ? 'Kész' : num(c)}</em></button>`; }).join('');
 }
 function openB(k) { if (!k) return; sel = k; grp = 0; tab = 'bld'; if (save.back) save.back = 0; Sound.click(); menuUi(); $('t-bld').scrollTop = 0; }
 const biomeOf = l => Math.floor((l - 1) / 2) % View.BIOMES.length;
@@ -60,6 +61,7 @@ function hud() {
   $('lv').textContent = G.endless ? num(G.dist) + ' m' : G.day ? G.day.mod.n : G.l + '. pálya'; $('got').textContent = num(G.coins); $('bar').style.width = (G.endless ? G.dist % 405 / 4.05 : clamp(G.dist / G.len * 100, 0, 100)) + '%'; $('gunn').textContent = S.GUNS[G.gun].n + (G.gp ? ' +' + G.gp : '');
   $('perks').textContent = [...Object.entries(G.perks).filter(([k]) => k !== 'squad' && k !== 'armor').map(([k, n]) => S.PERKS[k].n + (n > 1 ? ' ×' + n : '')), ...(G.armor > 0 ? ['Páncél: ' + G.armor] : [])].join(', ');
   const c = Math.min(1, G.charge / S.CHARGE); $('nade').className = c >= 1 ? 'hot' : ''; $('ring').style.strokeDasharray = c * 100 + ' 100'; $('nadet').textContent = c >= 1 ? 'Gránát' : '';
+  if (gunPic !== G.gun) { gunPic = G.gun; $('gunp').src = View.icon('g' + G.gun); }
   const sl = $('slow'), sk = G.slow / G.slowM; sl.disabled = G.slow <= 0; sl.className = G.sl ? 'on' : ''; $('calm').className = G.sl ? 'on' : ''; $('sring').style.strokeDasharray = sk * 100 + ' 100'; $('slowt').textContent = G.slow > 0 ? G.slow.toFixed(1).replace('.', ',') + ' mp' : 'Elfogyott';
   const b = G.foes.find(f => f.k === 'boss') || G.foes.find(f => f.k === 'elite' && f.z < 75); $('bossbar').hidden = !b; if (b) { $('bossn').textContent = b.k === 'elite' ? 'Óriás' : b.sh ? 'Lődd a kristályokat!' : S.BOSSES[b.b] + (b.mad ? ' dühöng!' : ''); $('bossh').style.background = b.sh ? '#4dff9a' : ''; $('bossh').style.width = clamp(b.hp / b.max * 100, 0, 100) + '%'; }
 }
@@ -100,7 +102,7 @@ const HINTS = [
   [32, () => G.spots.length > 0, 'A zöld körbe sav fog csapódni. Kerüld ki!']];
 function hint(dt) { if (hintT > 0) { hintT -= dt; if (hintT <= 0) $('hint').hidden = true; return; } for (const [b, f, s] of HINTS) if (!(save.seen & b) && f()) { save.seen |= b; store(); $('hint').textContent = s; $('hint').hidden = false; hintT = b > 8 && b < 64 || b > 2048 ? 2.5 : 3.5; break; } }
 
-function start(l, endless, daily) { Sound.wake(); Sound.mood(1); if (!endless && !daily) save.pick = l; View.clear(); View.setBiome(daily ? daily.biome : endless ? 0 : biomeOf(l)); G = S.create(l, save.up, save.hero, { endless, daily, hl: hlv(save.hero), nt: save.nt }); mode = 'play'; keys = {}; acc = 0; paid = false; hintT = 0; store(); ui(); hud(); }
+function start(l, endless, daily) { Sound.wake(); Sound.mood(1); if (!endless && !daily) save.pick = l; View.clear(); View.setBiome(daily ? daily.biome : endless ? 0 : biomeOf(l)); G = S.create(l, save.up, save.hero, { endless, daily, hl: hlv(save.hero), nt: save.nt }); $('nadei').innerHTML = pic(G.nt); gunPic = -1; mode = 'play'; keys = {}; acc = 0; paid = false; hintT = 0; store(); ui(); hud(); }
 function menu() { Sound.mood(0); mode = 'menu'; tab = 'play'; View.clear(); G = idle(); ui(); }
 function bank() { if (paid) return 0; paid = true; const c = Math.round(G.coins); save.coins += c; if (G.endless) save.best = Math.max(save.best, Math.floor(G.dist)); return c; }
 function finish() {
@@ -112,7 +114,7 @@ function finish() {
   $('em').textContent = G.endless ? (rec ? 'Új rekord! ' : `Rekord: ${num(save.best)} m. `) + `${G.bossKills} főellenség legyőzve.` : win ? (G.day ? b ? `Jutalom: ${num(b)} érme. Holnap új szabállyal várunk.` : 'A mai jutalmat már megkaptad.' : fresh ? `Új hős: ${fresh.n}. ${fresh.d(1)}.` : st < 3 ? 'Kevesebb veszteséggel több csillagot kapsz.' : 'Hibátlan menet.') : G.why + ' Az érméid megmaradnak, költsd a bázison.';
   $('stats').innerHTML = [[num(G.kills), 'zombi'], [num(c + b), 'érme'], [G.peak, 'legnagyobb csapat']].map(([a, t]) => `<div><b>${a}</b>${t}</div>`).join(''); $('again').textContent = win && !G.day ? 'Következő pálya' : 'Újra'; $('again').focus({ preventScroll: true });
 }
-function perks() { mode = 'perk'; keys = {}; ui(); $('cards').innerHTML = G.choose.map(k => `<button data-k="${k}">${S.PERKS[k].n}<span>${S.PERKS[k].d}</span></button>`).join(''); }
+function perks() { mode = 'perk'; keys = {}; ui(); $('cards').innerHTML = G.choose.map(k => `<button data-k="${k}">${pic(k)}<div>${S.PERKS[k].n}<span>${S.PERKS[k].d}</span></div></button>`).join(''); }
 function pause() { if (mode === 'play' && !G.over) { mode = 'pause'; ui(); $('res').focus(); } }
 function resume() { if (mode === 'pause') { Sound.wake(); mode = 'play'; keys = {}; acc = 0; ui(); } }
 
@@ -143,7 +145,8 @@ $('slow').onpointerup = $('slow').onpointercancel = () => { if (mode === 'play' 
 
 /* ---- Irányítás ---- */
 const cv = $('c'), perPx = () => { const [a] = View.project(0, 0, 0), [b] = View.project(1, 0, 0); return 1 / Math.max(8, b - a); }; let drag = null, px = 0;
-cv.onpointerdown = e => { if (mode === 'menu' && tab === 'base') return openB(View.baseHit(e.clientX, e.clientY)); drag = e.pointerId; px = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch { } };
+cv.onclick = e => { if (mode === 'menu' && tab === 'base') openB(View.baseHit(e.clientX, e.clientY)); }; // kattintásra, nem lenyomásra: különben ugyanaz a koppintás a megnyíló panelt is eltalálná
+cv.onpointerdown = e => { drag = e.pointerId; px = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch { } };
 cv.onpointermove = e => { if (mode !== 'play') return; if (e.pointerType === 'mouse') { const [a] = View.project(0, 0, 0); G.tx = (e.clientX - a) * perPx(); } else if (e.pointerId === drag) { G.tx += (e.clientX - px) * perPx() * 1.25; px = e.clientX; } };
 cv.onpointerup = cv.onpointercancel = () => drag = null;
 const K = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
@@ -154,9 +157,9 @@ addEventListener('keyup', e => { if (K[e.code]) keys[K[e.code]] = 0; if (e.code 
 addEventListener('blur', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.stop(); } else if (mode !== 'load') Sound.wake(); }); addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---- Főciklus: a logika mindig 1/60 mp-es lépésekben fut ---- */
-const DT = 1 / 60;
+const DT = 1 / 60, later = [...Object.keys(S.PERKS).map(k => PIC[k] || k), ...S.UPS.map(u => u.k), 'frag', ...S.HEROES.map(h => h.k)]; // a képek a menüben, képkockánként egyesével készülnek
 function frame(now) {
-  requestAnimationFrame(frame); const e = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; if (mode === 'perk' && !G.choose) { mode = 'play'; ui(); } const run = mode === 'play' || mode === 'end', slow = View.slow > 0 ? .35 : 1;
+  requestAnimationFrame(frame); if (mode === 'menu' && later.length) View.icon(later.pop()); const e = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; if (mode === 'perk' && !G.choose) { mode = 'play'; ui(); } const run = mode === 'play' || mode === 'end', slow = View.slow > 0 ? .35 : 1;
   if (run) { acc += e * slow; while (acc >= DT) { acc -= DT; S.step(DT, mode === 'play' ? (keys.r ? 1 : 0) - (keys.l ? 1 : 0) : 0); if (G.choose) break; } const l = S.drain(); if (l.length) { View.fx(l, G); if (mode === 'play') { Sound.fx(l); events(l); } } }
   if (mode === 'menu' && tab === 'base') S.BASE.forEach((u, i) => { const [x, y] = View.baseSpot(u.k, save.up); bl[i].style.transform = `translate(${clamp(x, 92, innerWidth - 72)}px,${y}px) translate(-50%,-100%)`; });
   View.render(G, e * (run ? slow : 1), { base: mode === 'menu' && (tab === 'base' || tab === 'bld') ? save.up : null, sel: tab === 'bld' ? sel : null, menu: mode === 'menu' || mode === 'load', run, measure: run });
@@ -172,7 +175,7 @@ async function boot(d) {
   await new Promise(r => setTimeout(r, 30));
   try { View.init(cv); } catch (e) { console.error(e); $('loadt').textContent = 'A böngésző nem tud 3D grafikát megjeleníteni (WebGL). Próbáld másik böngészőben.'; return; }
   View.resize(); addEventListener('resize', View.resize); Sound.set('snd', save.snd); Sound.set('mus', save.mus); menu(); $('load').hidden = true;
-  if (d?.G) { G = S.load(d.G); View.setBiome(G.day ? G.day.biome : G.endless ? G.bossKills % View.BIOMES.length : biomeOf(G.l)); if (G.choose) perks(); else { mode = 'pause'; ui(); } hud(); }
+  if (d?.G) { G = S.load(d.G); $('nadei').innerHTML = pic(G.nt); View.setBiome(G.day ? G.day.biome : G.endless ? G.bossKills % View.BIOMES.length : biomeOf(G.l)); if (G.choose) perks(); else { mode = 'pause'; ui(); } hud(); }
   requestAnimationFrame(frame); document.fonts?.load('40px "Titan One"', 'Ő+×').then(View.textReset, () => { });
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ save, G: ['play', 'pause', 'perk'].includes(mode) && !G.over ? G : null })); hot?.ready ? hot.ready(boot) : boot(hot?.data);

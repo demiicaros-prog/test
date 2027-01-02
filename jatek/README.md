@@ -26,3 +26,4 @@ A haladás a böngésző helyi tárolójában van, eszközök között nem szink
 - Lassítás (`slowOn`): pályánként egy keret, részletekben is elhasználható.
 - Befagyott fegyverpár: a kettő közül csak az egyik szerezhető meg (`offer`, `crack`).
 - Napi kihívás: a helyi dátumból számolt pálya és szabály (`daily`, `MODS`).
+- Képek: a menü minden fejlesztése a játék 3D modelljeiből kap képet (`Models.ICON`, `Models.NADES`, `View.icon`), nincs külön képfájl.

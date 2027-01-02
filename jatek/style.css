@@ -125,3 +125,15 @@ section{display:grid;gap:12px}
 @media(max-width:380px){#list.grid button{font-size:15px;padding-inline:10px}}
 @media(max-height:520px){.deck h1{font-size:34px;text-align:left}.deck{gap:8px}section{gap:8px}.go{min-height:58px;font-size:25px}.tab svg{display:none}.two .tab{grid-template-columns:1fr}.tab{min-height:44px;padding-block:5px 9px}#menu.base .pan{max-height:76vh}#t-base{grid-template-columns:1fr auto}#bhint{grid-column:1/3}#menu header{margin-bottom:-50px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#labels b{animation:none}}
+
+/* Képek a fejlesztésekhez */
+.pic{width:56px;height:56px;flex:none;border-radius:14px;background:radial-gradient(circle at 50% 35%,#6c8fb0,#33445f);box-shadow:inset 0 0 0 2px #ffffff40,0 2px 0 #0003;object-fit:contain}
+.pic.lock{background:radial-gradient(circle at 50% 35%,#8a8494,#4a4554);filter:grayscale(.55)}
+.top{display:flex;align-items:center;gap:10px;text-align:left}.top b{font-weight:400;min-width:0;overflow-wrap:break-word}.hc .lvl{display:flex;margin:5px 0 0}
+#list.grid button{position:relative}#list.grid .pic{width:54px;height:54px}#list.grid .top{flex-direction:column;align-items:flex-start;gap:6px}#list.grid em{position:absolute;right:10px;top:26px;margin:0;font-size:16px}
+.hc .pic{width:50px;height:50px}.hc .top{gap:8px}.top b{overflow-wrap:normal}
+#dayi .pic{width:84px;height:84px}
+#cards button{display:flex;align-items:center;gap:14px}#cards .pic{width:68px;height:68px}
+#gun .pic{width:46px;height:46px}#gun .top{gap:8px}
+#nade i{inset:8px 14px 22px}#nade .pic{width:100%;height:100%;background:none;box-shadow:none;border-radius:0}#nade:not(.hot) .pic{filter:saturate(.4) brightness(.75)}
+@media(orientation:landscape) and (max-height:480px){#list.grid .pic{width:42px;height:42px}#list.grid em{top:20px}}

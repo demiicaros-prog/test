@@ -39,10 +39,11 @@ const View = (() => {
   const canvas = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
   const tex = (c, rep) => { const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 8; if (rep) { x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(...rep); } return x; };
 
-  let tr, flat, glow, smoke, cubes, decals, coins, gates = [], bubble, beam, baseG, rocketF, boltM, bolts = [], bases = {}, ices = [], sawTrack, lane2, lane2Fill, lane, laneFill, spots = [], ring = [], bomb, weather, wp, props = [], rails;
+  let tr, flat, glow, smoke, cubes, decals, coins, gates = [], bubble, beam, baseG, rocketF, boltM, bolts = [], nadeG, miniF, bases = {}, ices = [], sawTrack, lane2, lane2Fill, lane, laneFill, spots = [], ring = [], bomb, weather, wp, props = [], rails;
   const dead = [], bits = [], puffs = [], stains = [], flies = [];
   const CZ = { walker: 1.38, runner: 1.3, bomber: 1.38, spitter: 1.4, shield: 1.38, brute: 1.3, elite: 2.15, skull: 1.25 };
 
+  const SKIN = { ...{ kapitany: { suit: '#36507a', vest: '#7c3430' }, tuzmester: { suit: '#c8662a', dark: '#5e3a28', vest: '#3c3a3e' }, doki: { suit: '#eef0ea', dark: '#5e8c94', vest: '#d6ded9', pack: '#d6ded9' }, vadasz: { suit: '#5f6f38', dark: '#3a4426', vest: '#6e5a34' }, raketas: { suit: '#7a5a2e', dark: '#4a3a22', vest: '#56683a', pack: '#4a4f3a' }, szikra: { suit: '#4a3f86', dark: '#2b2657', vest: '#2f8fa8', pack: '#333a5e' } }, ...{ gren: { suit: '#5f6f38', dark: '#3a4426', vest: '#7a5a34' }, sani: { suit: '#e8ebe6', dark: '#7f9aa0', vest: '#cfd8d4' }, pajzs: { suit: '#3a5580', dark: '#22304a', vest: '#4d6a94' }, lang: { suit: '#a5502a', dark: '#4a2a1e', vest: '#3c3a3e' }, dron: { suit: '#4a5a72', dark: '#2b3547', vest: '#5d6f8a' } } };
   function init(cv) {
     ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
     ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.12; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
@@ -81,8 +82,8 @@ const View = (() => {
     ground = new T.Mesh(new T.PlaneGeometry(240, 264), new T.MeshLambertMaterial({ map: tex(gc, [20, 22]) })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.06, -107); ground.receiveShadow = true; scene.add(road, ground);
 
     // figurák
-    sets.soldier = new Crowd(Models.soldier(), 90); for (const h of S.HEROES) sets[h.k] = new Crowd(Models.soldier({ hero: h.k, ...({ kapitany: { suit: '#36507a', vest: '#7c3430' }, tuzmester: { suit: '#c8662a', dark: '#5e3a28', vest: '#3c3a3e' }, doki: { suit: '#eef0ea', dark: '#5e8c94', vest: '#d6ded9', pack: '#d6ded9' }, vadasz: { suit: '#5f6f38', dark: '#3a4426', vest: '#6e5a34' }, raketas: { suit: '#7a5a2e', dark: '#4a3a22', vest: '#56683a', pack: '#4a4f3a' }, szikra: { suit: '#4a3f86', dark: '#2b2657', vest: '#2f8fa8', pack: '#333a5e' } })[h.k] }), 4);
-    for (const [k, c] of Object.entries({ gren: { suit: '#5f6f38', dark: '#3a4426', vest: '#7a5a34' }, sani: { suit: '#e8ebe6', dark: '#7f9aa0', vest: '#cfd8d4' }, pajzs: { suit: '#3a5580', dark: '#22304a', vest: '#4d6a94' }, lang: { suit: '#a5502a', dark: '#4a2a1e', vest: '#3c3a3e' }, dron: { suit: '#4a5a72', dark: '#2b3547', vest: '#5d6f8a' } })) sets[k] = new Crowd(Models.soldier({ hero: k, ...c }), 6);
+    sets.soldier = new Crowd(Models.soldier(), 90); for (const h of S.HEROES) sets[h.k] = new Crowd(Models.soldier({ hero: h.k, ...SKIN[h.k] }), 4);
+    for (const [k, c] of Object.entries(Object.fromEntries(S.UNITS.map(k => [k, SKIN[k]])))) sets[k] = new Crowd(Models.soldier({ hero: k, ...c }), 6);
     Models.GUNS.forEach((f, i) => sets['gun' + i] = new Crowd(f().done(), 70)); for (const k in Models.ZOMBIES) Models.ZOMBIES[k].forEach((f, i) => sets[k + i] = new Crowd(f(), k === 'brute' ? 24 : 110)); Models.BOSSES.forEach((f, i) => sets['boss' + i] = new Crowd(f(), 3));
     for (const [k, n] of [['box', 8], ['cage', 8], ['bomb', 8], ['block', 50], ['arrow', 10], ['arrowL', 10], ['divider', 40], ['signs', 6], ['saw', 8], ['spikes', 60], ['totem', 4], ['wave', 80], ['cleaver', 10], ['drone', 3]]) sets[k] = new Crowd(Models.P[k](), n);
 
@@ -123,7 +124,8 @@ const View = (() => {
     rocketF = new Flock(new Models.Kit().add(Models.cyl(.1, .1, .6, 8), '#e8e4da', [0, 0, 0], [Math.PI / 2, 0, 0]).add(new T.ConeGeometry(.1, .25, 8), '#d8322b', [0, 0, -.42], [-Math.PI / 2, 0, 0]).done(), new T.MeshLambertMaterial({ vertexColors: true }), 8);
     boltM = new Flock(new T.BoxGeometry(1, 1, 1), B({ blending: T.AdditiveBlending, fog: false }), 160);
     baseG = new T.Group; baseG.visible = false; scene.add(baseG);
-    bomb = new T.Mesh(new T.SphereGeometry(.26, 12, 9), new T.MeshLambertMaterial({ color: '#3d5a34' })); bomb.castShadow = true; scene.add(bomb);
+    nadeG = Object.fromEntries(Object.entries(Models.NADES).map(([k, f]) => [k, f()])); bomb = new T.Mesh(nadeG.frag, new T.MeshLambertMaterial({ vertexColors: true })); bomb.scale.setScalar(.95);
+    miniF = new Flock(nadeG.frag, new T.MeshLambertMaterial({ vertexColors: true }), 24); bomb.castShadow = true; scene.add(bomb);
 
     // időjárás
     const n = 420; wp = new Float32Array(n * 3); for (let i = 0; i < n; i++) wp.set([(R() - .5) * 34, R() * 14, 8 - R() * 50], i * 3); const wg = new T.BufferGeometry; wg.setAttribute('position', new T.BufferAttribute(wp, 3)); weather = new T.Points(wg, new T.PointsMaterial({ map: soft, transparent: true, depthWrite: false })); weather.frustumCulled = false; scene.add(weather);
@@ -176,7 +178,7 @@ const View = (() => {
     { c: C('#fff2a0'), g: C('#7a5606'), s: 1.05, back: 1, mz: C('#ffe14a'), ms: 1.2, hs: .8 },
     { c: C('#9ffcff'), g: C('#0a6a86'), s: 1.35, back: 0, mz: C('#35e0f0'), ms: 1.1, hs: 1.3 }];
   const WAVE = [C('#ff5a2a'), C('#8ee62a'), C('#ff9a3a'), C('#4dff9a')], aimC = C('#a01c10'), iceC = C('#bfeeff');
-  const critC = C('#ff2a6a'), critG = C('#8a0a34'), iceG = C('#1c4f8a'), fireG = C('#8a3206'), brass = C('#d9a23a'), grenC = C('#4f7040'), nadeC = { frag: fire, mega: fire, clus: gold, ice: cyan, nap: red };
+  const critC = C('#ff2a6a'), critG = C('#8a0a34'), iceG = C('#1c4f8a'), fireG = C('#8a3206'), brass = C('#d9a23a'), nadeC = { frag: fire, mega: fire, clus: gold, ice: cyan, nap: red };
   function puff(x, y, z, s, c, t, kind, vy = 0, grow = 1) { if (puffs.length < 300) puffs.push({ x, y, z, s, c, t, T: t, kind, vy, grow }); }
   function stain(x, z, s, c) { if (stains.length > 80) stains.shift(); stains.push({ x, z, s, c, r: R() * 6 }); }
   function boomAt(x, z, r, c1 = fire) { puff(x, 1, z, r * 2.3, hotC, .18, 'g'); puff(x, 1, z, r * 1.8, c1, .4, 'g', 1); for (let i = 0; i < 7; i++) puff(x + (R() - .5) * r, .6 + R(), z + (R() - .5) * r, r * .5 + R() * r * .4, c1, .25 + R() * .25, 'g', 3); for (let i = 0; i < 6; i++) puff(x + (R() - .5) * r, .8, z + (R() - .5) * r, r * .7, smk, .9 + R() * .5, 's', 2.4, 1.2); cube(x, .5, z, c1, 10, 11, .16); const q = ring.find(q => q.t >= 1) || ring[0]; q.t = 0; q.r = r * 1.5; q.position.set(x, .12, -z); stain(x, z, r * 1.5, smk); }
@@ -228,6 +230,17 @@ const View = (() => {
   const baseSpot = (k, up) => project(SPOT[k][0] * baseG.scale.x, TOP[k](S.blevel(k, up)), -SPOT[k][1]);
   const baseHit = (px, py) => { let b = null, bd = Math.max(70, W * .13); for (const k in SPOT) { const [x, y] = project(SPOT[k][0] * baseG.scale.x, 1.3, -SPOT[k][1]), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; b = k; } } return b; };
   const bc = { p: new T.Vector3, l: new T.Vector3, ox: 0, oy: 0, on: false };
+  /* Kis kép a 3D modellről a menübe: külön célképre rajzol, így a játék képe nem villan */
+  const pics = {}; let studio;
+  function icon(k) {
+    if (pics[k]) return pics[k]; const N = 176, hero = SKIN[k], parts = hero ? [[Models.soldier({ hero: k, ...hero })]] : Models.ICON[k]?.(); if (!parts) return '';
+    if (!studio) { const sc = new T.Scene, l = new T.DirectionalLight('#fff4e0', 3.4), b = new T.DirectionalLight('#9fd0ff', 1.6), c = new T.PerspectiveCamera(24, 1, .1, 60); l.position.set(-2, 4, 5); b.position.set(4, 2, -3); sc.add(l, b, new T.HemisphereLight('#ffffff', '#8a7a90', 2.1)); studio = { sc, c, rt: new T.WebGLRenderTarget(N, N, { samples: 4 }), m: new T.MeshLambertMaterial({ vertexColors: true }), buf: new Uint8Array(N * N * 4) }; }
+    const { sc, c, rt, m, buf } = studio, g = new T.Group; for (const [geo, p, q, s] of parts) { const x = new T.Mesh(geo, m); if (p) x.position.set(...p); if (q) x.rotation.set(...q); if (s) x.scale.setScalar(s); g.add(x); } g.rotation.set(.16, hero || /squad|rush|giants|bomber/.test(k) ? -.42 : -.35, 0); sc.add(g); g.updateMatrixWorld(true);
+    const box = new T.Box3().setFromObject(g, true), o = box.getCenter(new T.Vector3), z = box.getSize(new T.Vector3); let d = Math.max(z.x, z.y); if (hero || /squad|rush|bomber/.test(k)) { d = k === 'squad' ? 1.55 : 1.02; o.y = Math.min(1.68, box.max.y) - d * .46; } // alakoknál a felsőtest látszik
+    const far = d * .56 / Math.tan(12 * Math.PI / 180) + z.z * .5; c.position.set(o.x, o.y, o.z + far); c.lookAt(o); c.updateMatrixWorld();
+    const cc = ren.getClearColor(new T.Color), ca = ren.getClearAlpha(); ren.setClearColor('#000', 0); ren.setRenderTarget(rt); ren.clear(); ren.render(sc, c); ren.readRenderTargetPixels(rt, 0, 0, N, N, buf); ren.setRenderTarget(null); ren.setClearColor(cc, ca); sc.remove(g); for (const x of g.children) x.geometry.dispose();
+    const cv = canvas(N, N, x => { const im = x.createImageData(N, N); for (let y = 0; y < N; y++) for (let i = 0; i < N * 4; i += 4) { const s = (N - 1 - y) * N * 4 + i, t = y * N * 4 + i, a = buf[s + 3]; for (let j = 0; j < 3; j++) im.data[t + j] = a ? 255 * Math.min(1, buf[s + j] / a) ** .4545 : 0; im.data[t + 3] = a; } x.putImageData(im, 0, 0); }); return pics[k] = cv.toDataURL();
+  }
   const pv = new T.Vector3;
   function project(x, y, z) { pv.set(x, y, -z).project(cam); return [(pv.x * .5 + .5) * W, (-pv.y * .5 + .5) * H]; }
 
@@ -276,7 +289,7 @@ const View = (() => {
     for (const b of G.blades || []) if (b.wait <= 0) { if (b.k === 'cleavers') sets.cleaver.add(b.x, .2, b.z, t * 18, 1.1); else if (b.k === 'rocks') cubes.add(b.x, 1, b.z, 1.3, dust, o3.quaternion.setFromEuler(new T.Euler(t * 9, t * 5, 0)).clone()); else { glow.add(b.x, 1, b.z, 2.6, acid, cam.quaternion); glow.add(b.x, 1, b.z, 1.1, hotC, cam.quaternion); } if (!b.did) glow.add(b.aim, .2, .3, 2.2, aimC, cam.quaternion); }
     const bm = G.beam; beam.visible = !!bm; if (bm) { const on = bm.wait <= 0, w = on ? 1.5 + Math.sin(t * 40) * .15 : .18 + Math.sin(t * 30) * .08; beam.position.set(bm.x, .7, -6); beam.scale.set(w, on ? 1.2 : .15, 30); beam.material.opacity = on ? .75 : .5; if (on) for (let i = 0; i < 5; i++) glow.add(bm.x, .8, -4 + i * 5, 3.4, acid, cam.quaternion); glow.add(bm.x, 1, 20, on ? 5 : 2, acid, cam.quaternion); }
     for (const q of G.fires || []) { for (let i = 0; i < 4; i++) { const a = R() * 6.28, r = Math.sqrt(R()) * q.r; puff(q.x + Math.cos(a) * r, .4 + R() * .5, q.z + Math.sin(a) * r * 1.2, 1.3 + R() * 1.3, R() < .3 ? hotC : fire, .25 + R() * .2, 'g', 4); } if (R() < .4) puff(q.x + (R() - .5) * 5, 1.6, q.z, 1.8, smk, .8, 's', 2, 1.5); glow.add(q.x, .3, q.z, q.r * 2.6, fireG, cam.quaternion); }
-    for (const q of G.rockets || []) if (q.g && q.t > 0) { const k = q.t, z0 = q.z0 || 0, x = q.x0 + (q.x - q.x0) * k, y = (q.z0 ? .6 : 1.2) + Math.sin(k * 3.14) * (q.z0 ? 2.4 : 4), z = z0 + (q.z - z0) * k; cubes.add(x, y, z, .34, grenC, o3.quaternion.setFromEuler(new T.Euler(t * 12, t * 7, 0)).clone()); glow.add(x, y, z, .8, fireG, cam.quaternion); }
+    for (const q of G.rockets || []) if (q.g && q.t > 0) { const k = q.t, z0 = q.z0 || 0, x = q.x0 + (q.x - q.x0) * k, y = (q.z0 ? .6 : 1.2) + Math.sin(k * 3.14) * (q.z0 ? 2.4 : 4), z = z0 + (q.z - z0) * k; miniF.add(x, y, z, .5, white, o3.quaternion.setFromEuler(new T.Euler(t * 12, t * 7, 0)).clone()); glow.add(x, y, z, .8, fireG, cam.quaternion); }
     for (const q of G.rockets || []) if (!q.g && q.t > 0) { const k = q.t, x = q.x0 + (q.x - q.x0) * k, y = 1.5 + Math.sin(k * 3.14) * 3.5 - k, z = q.z * k; o3.rotation.set(Math.cos(k * 3.14) * .7, 0, 0); rocketF.add(x, y, z, 1.3, white, new T.Quaternion().setFromEuler(o3.rotation)); puff(x, y, z - .4, .9, fire, .18, 'g'); puff(x, y, z - .6, .6, smk, .35, 's', 1.5); }
     for (const b of bolts) { b.t -= dt; const c = col.copy(b.c).multiplyScalar(clamp(b.t / b.T, 0, 1)); for (let i = 1; i < b.p.length; i++) { const p = b.p[i - 1], q = b.p[i], n = b.zig ? 4 : 1; let x0 = p[0], z0 = p[1]; for (let j = 1; j <= n; j++) { const e = j < n ? .7 : 0, x1 = p[0] + (q[0] - p[0]) * j / n + (R() - .5) * e, z1 = p[1] + (q[1] - p[1]) * j / n + (R() - .5) * e, l = Math.hypot(x1 - x0, z1 - z0); o3.rotation.set(0, -Math.atan2(x1 - x0, z1 - z0), 0); const Q = o3.quaternion.clone(); boltM.add((x0 + x1) / 2, 1.2, (z0 + z1) / 2, b.w, c, Q, b.w, l); x0 = x1; z0 = z1; } } } bolts = bolts.filter(b => b.t > 0);
     if (G.rush > 0) for (let i = 0; i < n; i++) glow.add(G.x + S.POS[i][0], .3, S.POS[i][1], 1.9, fireG, cam.quaternion);
@@ -291,7 +304,7 @@ const View = (() => {
     const w2 = !!G.warn && G.warn.x2 !== undefined; lane2.visible = lane2Fill.visible = w2; if (w2) for (const [a, b] of [[lane2, lane], [lane2Fill, laneFill]]) { a.position.copy(b.position); a.position.x = G.warn.x2; a.scale.copy(b.scale); a.material.opacity = b.material.opacity; }
     spots.forEach((g, i) => { const s = G.spots[i]; g.visible = !!s; if (!s) return; const k = 1 - s.t / s.T; g.position.set(s.x, .07, 0); g.scale.setScalar(s.follow ? s.r + 1.5 : s.r); // a célkereszt a csapat körül is látszódjon
       g.fill.scale.setScalar(Math.max(.01, k)); g.children.forEach((m, j) => m.material.color.set((s.red === 1 ? ['#ff2a1a', '#ff3a22', '#ffb0a0'] : s.red === 2 ? ['#2aff8a', '#4dff9a', '#c8ffe0'] : ['#a4f02a', '#c8ff3a', '#eaff9a'])[j])); if (s.follow) return; const y = 1.5 + (s.boss ? 2 : 0) * (1 - k) + Math.sin(k * 3.14) * 5, x = s.fx + (s.x - s.fx) * k, z = s.fz * (1 - k); glow.add(x, y, z, s.boss ? 2 : 1.3, acid, cam.quaternion); glow.add(x, y, z, .6, hotC, cam.quaternion); });
-    bomb.visible = !!G.bomb; if (G.bomb) { const b = G.bomb; bomb.position.set(b.x0 + (b.x - b.x0) * b.t, 1 + Math.sin(b.t * 3.14) * 5, -b.z * b.t); bomb.rotation.x = t * 12; glow.add(bomb.position.x, bomb.position.y, -bomb.position.z, 1.3, nadeC[G.nt] || red, cam.quaternion); }
+    bomb.visible = !!G.bomb; if (G.bomb) { bomb.geometry = nadeG[G.nt] || nadeG.frag; const b = G.bomb; bomb.position.set(b.x0 + (b.x - b.x0) * b.t, 1 + Math.sin(b.t * 3.14) * 5, -b.z * b.t); bomb.rotation.x = t * 12; glow.add(bomb.position.x, bomb.position.y, -bomb.position.z, 1.3, nadeC[G.nt] || red, cam.quaternion); }
     // lövedékek
     const frost = G.perks?.frost, hot = G.perks?.boom; for (const s of G.shots) {
       const k = s.c ? 1.7 : 1, L = LOOK[s.g]; tr[s.g].add(s.x, 1, s.z, k, s.c ? critC : L.c, null, k, s.g === 4 ? k * (1 + Math.sin(t * 40 + s.x * 9) * .25) : 1);
@@ -307,7 +320,7 @@ const View = (() => {
     for (const m of ring) { m.t += run * 2.4; m.visible = m.t < 1; if (m.visible) { m.position.z += mv; m.scale.setScalar(m.r * (.2 + .9 * Math.sqrt(m.t))); m.material.opacity = (1 - m.t) * .8; } }
     const wt = BIOMES[biome].w, f = { dust: [.6, -.15], rain: [-1, -22], snow: [-.9, -2], spore: [.5, .5] }[wt]; for (let i = 0; i < wp.length; i += 3) { wp[i] += (f[0] + Math.sin(t + i) * .4) * dt; wp[i + 1] += f[1] * dt; wp[i + 2] += mv + .2 * dt; if (wp[i + 1] < 0) wp[i + 1] += 14; if (wp[i + 1] > 14) wp[i + 1] -= 14; if (wp[i + 2] > 8) wp[i + 2] -= 50; if (wp[i] > 17) wp[i] -= 34; if (wp[i] < -17) wp[i] += 34; } weather.geometry.attributes.position.needsUpdate = true;
 
-    for (const k in sets) sets[k].end(); for (const q of [...tr, rocketF, boltM, glow, smoke, cubes, decals, coins]) q.end();
+    for (const k in sets) sets[k].end(); for (const q of [...tr, rocketF, miniF, boltM, glow, smoke, cubes, decals, coins]) q.end();
     // kamera
     const a = cam.aspect; if (!o.base) bc.on = false;
     if (o.base) { // áttekintés, vagy ráközelítés a kiválasztott épületre
@@ -321,5 +334,5 @@ const View = (() => {
     }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); skyline.position.x = cam.position.x * .9; sky.position.copy(cam.position); ren.render(scene, cam); if (o.measure) tune(dt);
   }
-  return { baseSpot, baseHit, init, resize, render, fx, project, setBiome, BIOMES, clear() { dead.length = bits.length = puffs.length = stains.length = flies.length = 0; bolts = []; shake = slow = 0; cx = 0; }, get slow() { return slow; }, get mem() { return { ...ren.info.memory }; }, get info() { return { ...ren.info.render, ratio, shadow: sun.castShadow }; }, textReset() { for (const g of gates) for (const s of g.side) s.s = ''; } };
+  return { icon, baseSpot, baseHit, init, resize, render, fx, project, setBiome, BIOMES, clear() { dead.length = bits.length = puffs.length = stains.length = flies.length = 0; bolts = []; shake = slow = 0; cx = 0; }, get slow() { return slow; }, get mem() { return { ...ren.info.memory }; }, get info() { return { ...ren.info.render, ratio, shadow: sun.castShadow }; }, textReset() { for (const g of gates) for (const s of g.side) s.s = ''; } };
 })();
