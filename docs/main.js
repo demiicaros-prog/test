@@ -95,16 +95,17 @@ let ouch; function events(list) {
 const TUT = [
   { k: 'squad', at: 1, n: 'Irányítás', d: 'Húzd az ujjad balra vagy jobbra. A csapat magától lő. A szám mutatja, hányan vagytok.' },
   { k: 'gate', at: 1, n: 'Kapuk', d: 'A kék kapu növeli a csapatot, a piros csökkenti. Ha lövöd a kaput, nő az értéke.' },
+  { k: 'walker', at: 1, n: 'Sima zombi', d: 'Egyenesen jön a saját sávjában. Ha nem tudod mindet kilőni, menj át a horda résén.' },
   { k: 'g1', at: 1, n: 'Befagyott fegyverek', d: 'Lődd, amíg a szám elfogy, de ne menj neki. Kettő közül csak az egyik lehet a tiéd.' },
   { k: 'block', at: 1, n: 'Fal', d: 'Csak az egyik oldalon lehet átmenni, kövesd a nyilat.' },
   { k: 'frag', at: 1, n: 'Gránát', d: 'A legyőzött zombik töltik. Ha tele van, nyomd meg a gombot jobb oldalt.' },
   { k: 'slowT', at: 1, n: 'Lassítás', d: 'Lelassítja a csapatot, hogy többet lőhess. Újra megnyomva megáll, a maradék később is jó.' },
   { k: 'b0', at: 1, boss: 0, n: 'Főellenség', d: 'A pálya végén vár. A piros sávból menj ki, mielőtt betelik. Ha legyőzöd, egy gyűjthető darabot ejt.' },
-  { k: 'rush', at: 2, n: 'Futó zombi', d: 'Gyors, de keveset bír. Őt lődd először.' },
+  { k: 'rush', at: 2, n: 'Futó zombi', d: 'Gyors, és követi a csapatot, de keveset bír. Őt lődd először.' },
   { k: 'b1', at: 2, boss: 1, n: 'Savköpő', d: 'Ahol zöld kör jelenik meg, oda sav csapódik. Állj ki belőle.' },
   { k: 'saw', at: 3, n: 'Fűrész és tüskék', d: 'A fűrész ide-oda mozog, menj el mellette. A tüskék között mindig van egy rés.' },
   { k: 'bomber', at: 3, n: 'Robbanó zombi', d: 'Messziről lődd ki, akkor a többi zombit is felrobbantja.' },
-  { k: 'giants', at: 3, n: 'Óriás', d: 'Nagyon sokat bír, tartogasd rá a gránátot. Ha legyőzöd, +8 főt kapsz.' },
+  { k: 'giants', at: 3, n: 'Óriás', d: 'A nagy zombikkal együtt követ téged. Nagyon sokat bír, tartogasd rá a gránátot. Ha legyőzöd, +8 főt kapsz.' },
   { k: 'b2', at: 3, boss: 2, n: 'Bika', d: 'Végigrohan a piros sávon. Ugorj félre, mielőtt elindul.' },
   { k: 'b3', at: 4, boss: 3, n: 'Nekromanta', d: 'Amíg védi a pajzsa, nem sebezhető. Előbb lődd szét a három kristályt.' },
   { k: 'spitter', at: 5, n: 'Savköpő zombi', d: 'Távolról köp. Kerüld ki a zöld kört.' },
@@ -198,7 +199,7 @@ addEventListener('keyup', e => { if (/^(KeyW|ArrowUp)$/.test(e.code)) S.guard(fa
 addEventListener('blur', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.stop(); } else if (mode !== 'load') Sound.wake(); }); addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---- Főciklus: a logika mindig 1/60 mp-es lépésekben fut ---- */
-const DT = 1 / 60, later = [...Object.keys(S.PERKS).map(k => PIC[k] || k), ...S.UPS.map(u => u.k), 'frag', ...S.HEROES.map(h => h.k), ...[0, 1, 2, 3].flatMap(i => ['b' + i, 'p' + i]), 'guard', 'cata', 'spitter', 'shield', 'signs', 'saw', 'block']; // a képek a menüben, képkockánként egyesével készülnek
+const DT = 1 / 60, later = [...Object.keys(S.PERKS).map(k => PIC[k] || k), ...S.UPS.map(u => u.k), 'frag', ...S.HEROES.map(h => h.k), ...[0, 1, 2, 3].flatMap(i => ['b' + i, 'p' + i]), 'guard', 'cata', 'spitter', 'shield', 'signs', 'saw', 'block', 'walker']; // a képek a menüben, képkockánként egyesével készülnek
 function frame(now) {
   requestAnimationFrame(frame); if ((mode === 'menu' || mode === 'tut') && later.length) View.icon(later.pop()); const e = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; if (mode === 'perk' && !G.choose) { mode = 'play'; ui(); } const run = mode === 'play' || mode === 'end', slow = (View.slow > 0 ? .35 : 1) * save.spd / 100;
   if (run) { acc += e * slow; while (acc >= DT) { acc -= DT; S.step(DT, mode === 'play' ? (keys.r ? 1 : 0) - (keys.l ? 1 : 0) : 0); if (G.choose) break; } const l = S.drain(); if (l.length) { View.fx(l, G); if (mode === 'play') { Sound.fx(l); events(l); } } }

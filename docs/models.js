@@ -248,7 +248,7 @@ const Models = (() => {
     k.add(cap(.27, .45), '#6b4a7a', [-.35, 1.25, -.6]).add(ball(.27, 12, 9), '#8fb45a', [-.35, 1.95, -.5]); for (const s of [-1, 1]) k.add(ball(.06, 7, 5), '#ffd84d', [-.35 + s * .1, 2, -.25], undefined, 1, 2.6); return k.done(); }];
   P.stone = () => { const k = new Kit().add(new T.IcosahedronGeometry(.55, 1), '#8a8078', [0, 0, 0], undefined, [1, .9, 1.05]); for (let i = 0; i < 7; i++) k.add(ball(.16, 6, 5), i % 2 ? '#6e655e' : '#a39a90', [Math.cos(i * 2.4) * .46, Math.sin(i * 1.9) * .38, Math.sin(i * 2.4) * .46]); return k.done(); };
   P.guard = () => new Kit().add(rbox(.92, 1.15, .1, .05), '#3f7fc4', [0, 0, 0], undefined, 1, 1.15).add(rbox(.7, .9, .12, .04), '#5fa4e8', [0, 0, 0], undefined, 1, 1.15).add(rbox(.5, .14, .16, .03), '#ffc62e', [0, 0, 0], undefined, 1, 1.4).add(rbox(.14, .5, .16, .03), '#ffc62e', [0, 0, 0], undefined, 1, 1.4).done();
-  for (const k of ['cata', 'spitter', 'shield']) ICON[k] = () => [[ZOMBIES[k][0]()]]; for (const k of ['signs', 'saw', 'block']) ICON[k] = () => [[P[k](), , k === 'saw' ? [.9, 0, .2] : undefined]];
+  for (const k of ['cata', 'spitter', 'shield', 'walker']) ICON[k] = () => [[ZOMBIES[k][0]()]]; for (const k of ['signs', 'saw', 'block']) ICON[k] = () => [[P[k](), , k === 'saw' ? [.9, 0, .2] : undefined]];
   ICON.guard = () => [[P.guard(), , [0, -.1, 0]]];
   /* Főellenségek darabjai: a pályán eséskor és a menüben is ez látszik */
   const PART = [
