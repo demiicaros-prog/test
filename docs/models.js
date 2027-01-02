@@ -242,8 +242,23 @@ const Models = (() => {
     boom: () => [[star(star(new Kit(), 1.1, '#ff5a1e', -.2), .7, '#ffd84d', .1).done()]],
     gate: () => [[new Kit().add(cyl(.09, .1, 1.5, 9), '#f3efe6', [-.75, 0, 0]).add(cyl(.09, .1, 1.5, 9), '#f3efe6', [.75, 0, 0]).add(rbox(1.5, .14, .12, .03), '#8ff2ff', [0, .7, 0], undefined, 1, 1.4).add(rbox(1.4, 1.1, .04, .01), '#19a7c6', [0, .1, 0]).add(rbox(.7, .2, .1, .03), '#fff', [0, .1, .06]).add(rbox(.2, .7, .1, .03), '#fff', [0, .1, .06]).done()]],
     glass: () => [[bullet(star(new Kit(), .9, '#8ff2ff', -.5), 0, -.1, 0, 1.35, '#bdf2ff').done(), , [0, 0, -.35]]] };
+  /* Katapult: kocsi, kar és a kezelő zombi; a kő külön modell, mert repül is */
+  ZOMBIES.cata = [() => { const k = new Kit(), w = '#8b5a2c', d = '#5e3a1e', i = '#4a4f5c'; for (const s of [-1, 1]) { k.add(rbox(.2, .24, 2.6, .05), w, [s * .8, .62, 0]).add(rbox(.16, 1.5, .18, .04), d, [s * .8, 1.3, .1], [.12, 0, 0]).add(rbox(.14, 1.25, .14, .04), d, [s * .8, 1.12, -.55], [-.62, 0, 0]); for (const z of [-.9, .9]) k.add(cyl(.5, .5, .18, 14), d, [s * 1.05, .5, z], [0, 0, Math.PI / 2]).add(cyl(.17, .17, .24, 9), i, [s * 1.05, .5, z], [0, 0, Math.PI / 2]); for (let j = 0; j < 3; j++) k.add(cone(.09, .4, 5), '#d9d3c4', [s * (.3 + j * .2), .72, 1.45], [Math.PI / 2, 0, 0]); }
+    k.add(rbox(1.8, .2, .24, .05), w, [0, .62, 1.2]).add(rbox(1.8, .2, .24, .05), w, [0, .62, -1.2]).add(rbox(1.5, .1, 1.3, .03), d, [0, .74, -.5]).add(cyl(.1, .1, 1.9, 8), i, [0, 1.95, .16], [0, 0, Math.PI / 2]).add(rbox(.2, .2, 2.5, .05), w, [0, 2.15, -.55], [.3, 0, 0]).add(cyl(.5, .28, .3, 12), i, [0, 2.62, -1.6]).add(rbox(.75, .5, .5, .1), i, [0, 1.62, .75]).add(rbox(.5, .14, .04, .01), '#c23322', [0, 1.62, 1.02], undefined, 1, 1.3);
+    k.add(cap(.27, .45), '#6b4a7a', [-.35, 1.25, -.6]).add(ball(.27, 12, 9), '#8fb45a', [-.35, 1.95, -.5]); for (const s of [-1, 1]) k.add(ball(.06, 7, 5), '#ffd84d', [-.35 + s * .1, 2, -.25], undefined, 1, 2.6); return k.done(); }];
+  P.stone = () => { const k = new Kit().add(new T.IcosahedronGeometry(.55, 1), '#8a8078', [0, 0, 0], undefined, [1, .9, 1.05]); for (let i = 0; i < 7; i++) k.add(ball(.16, 6, 5), i % 2 ? '#6e655e' : '#a39a90', [Math.cos(i * 2.4) * .46, Math.sin(i * 1.9) * .38, Math.sin(i * 2.4) * .46]); return k.done(); };
+  P.guard = () => new Kit().add(rbox(.92, 1.15, .1, .05), '#3f7fc4', [0, 0, 0], undefined, 1, 1.15).add(rbox(.7, .9, .12, .04), '#5fa4e8', [0, 0, 0], undefined, 1, 1.15).add(rbox(.5, .14, .16, .03), '#ffc62e', [0, 0, 0], undefined, 1, 1.4).add(rbox(.14, .5, .16, .03), '#ffc62e', [0, 0, 0], undefined, 1, 1.4).done();
+  for (const k of ['cata', 'spitter', 'shield']) ICON[k] = () => [[ZOMBIES[k][0]()]]; for (const k of ['signs', 'saw', 'block']) ICON[k] = () => [[P[k](), , k === 'saw' ? [.9, 0, .2] : undefined]];
+  ICON.guard = () => [[P.guard(), , [0, -.1, 0]]];
+  /* Főellenségek darabjai: a pályán eséskor és a menüben is ez látszik */
+  const PART = [
+    () => new Kit().add(rbox(1, .8, .1, .02), '#c9d2dc', [-.1, 0, 0]).add(rbox(1, .16, .13, .02), '#a51c26', [-.1, -.36, 0]).add(cone(.3, .5, 3), '#c9d2dc', [.52, .18, 0], [0, 0, -1.3], [1, 1, .18]).add(cone(.26, .42, 3), '#aeb9c6', [.5, -.16, 0], [0, 0, -1.7], [1, 1, .2]).add(cyl(.1, .1, .14, 10), '#3b3340', [-.38, .2, 0], [Math.PI / 2, 0, 0]),
+    () => { const k = new Kit().add(ball(.46, 14, 11), '#8ee62a', [0, -.08, 0], undefined, [1, 1.1, .9], 1.5).add(cyl(.12, .2, .34, 9), '#4f7a20', [.08, .5, 0], [0, 0, -.25]); for (let i = 0; i < 7; i++) k.add(ball(.13, 8, 6), i % 2 ? '#d8ff6a' : '#5f9a1e', [Math.cos(i * 2.4) * .34, Math.sin(i * 1.7) * .3 - .08, .28], undefined, 1, 1.7); return k; },
+    () => { const k = new Kit(); for (let i = 0; i < 8; i++) { const a = i * .24; k.add(cyl(.25 - i * .033, .285 - i * .033, .24, 10), i % 2 ? '#e8dcc0' : '#cdbb94', [Math.sin(a) * .8 - .5, i * .17 - .55, 0], [0, 0, -a * .55]); } return k.add(cyl(.31, .31, .12, 12), '#8d1820', [-.5, -.68, 0]); },
+    () => { const k = new Kit().add(new T.OctahedronGeometry(.46, 0), '#4dff9a', [0, 0, 0], undefined, [.8, 1.45, .8], 1.9); for (let i = 0; i < 4; i++) { const a = i * 1.57 + .78; k.add(cone(.09, .6, 5), '#8f6fd0', [Math.cos(a) * .42, -.42, Math.sin(a) * .42], [Math.sin(a) * .5, 0, -Math.cos(a) * .5], 1, 1.2); } return k.add(new T.TorusGeometry(.36, .07, 7, 18), '#3b2a5c', [0, -.55, 0], [Math.PI / 2, 0, 0]); }];
+  PART.forEach((f, i) => { ICON['p' + i] = () => [[f().done()]]; ICON['b' + i] = () => [[BOSSES[i]()]]; });
   for (const k in NADES) ICON[k] = () => [[NADES[k](), , [.1, 0, -.18]]];
   GUNS.forEach((f, i) => ICON['g' + i] = () => [[f().done(), , [0, 1.2, 0]]]);
   for (const [k, z] of [['rush', 'runner'], ['giants', 'brute'], ['bomber', 'bomber']]) ICON[k] = () => [[ZOMBIES[z][0]()]];
-  return { NADES, ICON, BASE, Kit, soldier, GUNS, ZOMBIES, BOSSES, P, rbox, ball, cyl };
+  return { NADES, PART, ICON, BASE, Kit, soldier, GUNS, ZOMBIES, BOSSES, P, rbox, ball, cyl };
 })();

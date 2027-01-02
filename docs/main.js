@@ -2,30 +2,32 @@
 {
 const $ = i => document.getElementById(i), S = Sim, clamp = S.clamp;
 const ICO = { snd: 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11', sndx: 'M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4', mus: 'M9 18V6l10-2v12M9 18a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zM19 16a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z', musx: 'M9 18V6l10-2v12M9 18a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zM3 3l18 18',
-  pause: 'M8 5v14M16 5v14', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6L6 18', up: 'M12 20V5M5 12l7-7 7 7', hero: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 3.5-7 8-7s8 2 8 7', inf: 'M7.5 8.5a3.5 3.5 0 100 7c4 0 5-7 9-7a3.5 3.5 0 110 7c-4 0-5-7-9-7z', base: 'M3 21V10l9-7 9 7v11zM9 21v-7h6v7', day: 'M4 6h16v15H4zM4 11h16M8 3v5M16 3v5M12 13v5M9.5 15.5h5', slow: 'M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9', nade: 'M12 9a6 6 0 100 12 6 6 0 000-12zM10 9V5h5M15 5l4 3v4M10 5a2 2 0 11-3-2' };
+  help: 'M8.5 8.5a3.6 3.6 0 117 1c0 2.4-3.4 2.6-3.4 5M12.1 19v.2', pause: 'M8 5v14M16 5v14', l: 'M15 5l-7 7 7 7', r: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6L6 18', up: 'M12 20V5M5 12l7-7 7 7', hero: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 3.5-7 8-7s8 2 8 7', inf: 'M7.5 8.5a3.5 3.5 0 100 7c4 0 5-7 9-7a3.5 3.5 0 110 7c-4 0-5-7-9-7z', base: 'M3 21V10l9-7 9 7v11zM9 21v-7h6v7', day: 'M4 6h16v15H4zM4 11h16M8 3v5M16 3v5M12 13v5M9.5 15.5h5', slow: 'M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9', nade: 'M12 9a6 6 0 100 12 6 6 0 000-12zM10 9V5h5M15 5l4 3v4M10 5a2 2 0 11-3-2' };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
 const star = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.2l1.5-7L2 9.4l7-.8z" fill="${on ? '#ffc62e' : '#1c101b99'}" stroke="${on ? '#b96d08' : '#fff6e655'}" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
 const num = n => Math.floor(n).toLocaleString('hu-HU');
 
 /* ---- Mentés ---- */
-const KEY = 'hordakapu2', clean = () => ({ lvl: 1, pick: 1, coins: 0, up: Object.fromEntries(S.UPS.map(u => [u.k, 0])), hero: 'kapitany', stars: {}, best: 0, hl: {}, own: {}, nt: 'frag', v: 3, back: 0, day: 0, streak: 0, snd: true, mus: true, seen: 0 });
+const KEY = 'hordakapu2', clean = () => ({ lvl: 1, pick: 1, coins: 0, up: Object.fromEntries(S.UPS.map(u => [u.k, 0])), hero: 'kapitany', stars: {}, best: 0, hl: {}, own: {}, nt: 'frag', parts: [0, 0, 0, 0], sum: -1, sp: 0, v: 3, back: 0, day: 0, streak: 0, snd: true, mus: true, tut: {}, tutOn: true });
 let save = clean();
-const merge = o => { if (o?.up) save = { ...save, ...o, up: { ...save.up, ...o.up } }; if (o?.up && o.v !== 3) convert(); };
+const merge = o => { if (o?.up && !o.parts) { o = { ...o, parts: [0, 0, 0, 0] }; for (const l in o.stars || {}) o.parts[(l - 1) % 4] = Math.min(S.PARTS, o.parts[(l - 1) % 4] + 1); } // a korábban teljesített pályák főellenségei is számítanak
+  if (o?.up && !o.tut) { o = { ...o, tut: {} }; for (const t of TUT) if (t.at && t.at < S.CATA && t.at < (o.lvl || 1)) o.tut[t.k] = 1; } // aki már túl van rajta, annak nem kell
+  if (o?.up) save = { ...save, ...o, up: { ...save.up, ...o.up } }; if (o?.up && o.v !== 3) convert(); };
 /* Régi mentés: a megszűnt dupla fejlesztések és az aranybánya ára visszajár */
 function convert() { let c = 0; for (const [k, b] of [['bar', 150], ['smith', 180], ['mine', 200]]) { for (let i = 0; i < (save.up[k] || 0); i++) c += Math.round(b * 1.5 ** i / 5) * 5; delete save.up[k]; } save.coins += c; save.back = c; save.v = 3; }
-try { merge(JSON.parse(localStorage.getItem(KEY))); } catch { }
 const has = h => save.lvl >= h.at || !!save.own[h.k], hlv = k => save.hl[k] || 1;
 const today = () => { const d = new Date; return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); };
 const streak = () => save.day >= today() - 1 ? save.streak : 0, dayPrize = () => Math.round((250 + save.lvl * 25) * (1 + Math.min(10, save.day === today() ? streak() - 1 : streak()) * .1) / 10) * 10;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 
-let mode = 'load', G, acc = 0, last = 0, keys = {}, tab = 'play', tick = 0, paid = false, hintT = 0, cntZ = 0, gunPic = -1;
+let mode = 'load', G, acc = 0, last = 0, keys = {}, tab = 'play', tick = 0, paid = false, cntZ = 0, gunPic = -1;
 const idle = () => ({ foes: [], gates: [], crates: [], shots: [], spots: [], n: 8, x: 0, vx: 0, dist: 0, hero: save.hero, up: save.up, gun: 0, warn: null, bomb: null });
 
 /* ---- Felület ---- */
+const rocky = () => G.endless ? G.next * .3 + 1 >= S.CATA : G.l >= S.CATA; // van-e katapult ezen a pályán
 function ui() {
-  for (const i of ['menu', 'end', 'pause', 'perk']) $(i).hidden = mode !== i; const p = mode === 'play' || mode === 'perk' || mode === 'pause';
-  for (const i of ['hud', 'gun', 'nade', 'slow', 'cnt']) $(i).hidden = !p; if (mode !== 'play') $('hint').hidden = true; else if (hintT > 0) $('hint').hidden = false; if (!p) { $('bossbar').hidden = $('hint').hidden = true; $('labels').textContent = ''; }
+  for (const i of ['menu', 'end', 'pause', 'perk', 'tut']) $(i).hidden = mode !== i; const p = mode === 'play' || mode === 'perk' || mode === 'pause';
+  for (const i of ['hud', 'gun', 'nade', 'slow', 'cnt']) $(i).hidden = !p; $('sum').hidden = !p || G.sum < 0; $('guard').hidden = !p || !rocky(); if (!p) { $('bossbar').hidden = true; $('labels').textContent = ''; }
   if (mode === 'menu') menuUi();
 }
 function menuUi() {
@@ -48,10 +50,13 @@ const can = b => S.UPS.some(u => u.b === b && save.up[u.k] < u.max && S.cost(u, 
 const PIC = { frost: 'ice', medic: 'sani', boom: 'boom' }, pic = (k, c = '') => `<img class="pic ${c}" src="${View.icon(PIC[k] || k)}" alt="">`;
 const dots = (l, m) => `<i class="lvl">${Array.from({ length: m }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</i>`;
 const card = (id, n, l, max, d, c, o) => `<div class="hc${o.pick ? '' : ' solo'}"><button id="h-${id}" data-k="${id}" class="${o.sel ? 'sel' : o.own ? 'own' : ''}" ${o.pick && o.own ? '' : 'disabled'}><div class="top">${pic(id, o.own ? '' : 'lock')}<b>${n}${o.own && max ? dots(l, max) : ''}</b></div><span>${d}</span></button>${max ? `<button id="b-${id}" data-b="${id}" class="up" ${c === Infinity || save.coins < c ? 'disabled' : ''}>${c === Infinity ? 'Kész' : o.own ? 'Fejlesztés' : 'Megnyitás'}${c === Infinity ? '' : `<em class="coin">${num(c)}</em>`}${o.at || ''}</button>` : ''}</div>`;
+/* Idézhető főellenségek: a darabokból összegyűlt állapot */
+const partBar = (b, n = save.parts[b]) => `<u style="--p:${n / S.PARTS * 100}%"></u>`;
+const sumCard = b => { const n = save.parts[b], own = n >= S.PARTS; return card('b' + b, S.BOSSES[b], 0, 0, `${S.SUMMONS[b].d}.${own ? '' : `<br>${S.SUMMONS[b].p}: ${n}/${S.PARTS}` + partBar(b)}`, 0, { pick: 1, own, sel: save.sum === b }); };
 function bldUi() {
   const B = S.BASE.find(b => b.k === sel), g = B.g[grp]; $('bn').textContent = B.n; $('chips').innerHTML = B.g.length > 1 ? B.g.map((n, i) => `<button data-i="${i}" class="${i === grp ? 'sel' : ''}">${n}</button>`).join('') : '';
-  const U = S.UPS.filter(u => u.b === sel && u.g === g), price = u => save.up[u.k] < u.max ? S.cost(u, save.up[u.k]) : Infinity, col = g === 'Hősök' || U[0].open; $('list').className = col ? 'col' : 'grid';
-  $('list').innerHTML = g === 'Hősök' ? S.HEROES.map(h => card(h.k, h.n, hlv(h.k), S.HMAX, h.d(hlv(h.k)), heroPrice(h), { pick: 1, own: has(h), sel: save.hero === h.k, at: has(h) ? '' : `<span>vagy a ${h.at}. pályától</span>` })).join('')
+  const U = S.UPS.filter(u => u.b === sel && u.g === g), price = u => save.up[u.k] < u.max ? S.cost(u, save.up[u.k]) : Infinity, sums = g === 'Idézés', col = g === 'Hősök' || sums || U[0].open; $('list').className = col ? 'col' : 'grid';
+  $('list').innerHTML = sums ? `<p id="sumh">Minden legyőzött főellenség egy darabot ejt. ${S.PARTS} darabból a főellenség idézhető lesz. Egy idézés ${S.SNEED} pontból töltődik fel, ez kb. ${S.SNEED - 50} zombi${save.sum >= 0 ? `. Most: ${save.sp}` : ''}.</p>` + S.BOSSES.map((_, b) => sumCard(b)).join('') : g === 'Hősök' ? S.HEROES.map(h => card(h.k, h.n, hlv(h.k), S.HMAX, h.d(hlv(h.k)), heroPrice(h), { pick: 1, own: has(h), sel: save.hero === h.k, at: has(h) ? '' : `<span>vagy a ${h.at}. pályától</span>` })).join('')
     : col ? (g === 'Fajták' ? card('frag', 'Kézigránát', 0, 0, 'Egy nagy robbanás, ez mindig nálad van', 0, { pick: 1, own: 1, sel: save.nt === 'frag' }) : '') + U.map(u => card(u.k, u.n, save.up[u.k], u.max, u.d(save.up[u.k]), price(u), { pick: g === 'Fajták', own: save.up[u.k] > 0, sel: save.nt === u.k })).join('')
     : U.map(u => { const l = save.up[u.k], c = price(u), m = c === Infinity; return `<button id="b-${u.k}" data-b="${u.k}" ${m || save.coins < c ? 'disabled' : ''}><div class="top">${pic(u.k)}<b>${u.n}</b></div><span>${u.d(l)}</span><u style="--p:${l / u.max * 100}%"></u><em${m ? '' : ' class="coin"'}>${m ? 'Kész' : num(c)}</em></button>`; }).join('');
 }
@@ -63,9 +68,11 @@ function hud() {
   const c = Math.min(1, G.charge / S.CHARGE); $('nade').className = c >= 1 ? 'hot' : ''; $('ring').style.strokeDasharray = c * 100 + ' 100'; $('nadet').textContent = c >= 1 ? 'Gránát' : '';
   if (gunPic !== G.gun) { gunPic = G.gun; $('gunp').src = View.icon('g' + G.gun); }
   const sl = $('slow'), sk = G.slow / G.slowM; sl.disabled = G.slow <= 0; sl.className = G.sl ? 'on' : ''; $('calm').className = G.sl ? 'on' : ''; $('sring').style.strokeDasharray = sk * 100 + ' 100'; $('slowt').textContent = G.slow > 0 ? G.slow.toFixed(1).replace('.', ',') + ' mp' : 'Elfogyott';
+  const gd = $('guard'); if (G.endless) gd.hidden = !rocky(); if (!gd.hidden) { const rock = G.spots.find(s => s.rock); gd.className = G.gu >= 0 ? 'on' : rock && rock.t < .45 ? 'near due' : rock || G.foes.some(f => f.k === 'cata') ? 'near' : ''; $('gring').style.strokeDasharray = (G.gu >= 0 ? 1 - G.gu / S.GUARD : 1 - Math.max(0, G.gcd) / S.REST) * 100 + ' 100'; }
+  if (G.sum >= 0) { const u = G.sp / S.SNEED; $('sum').className = u >= 1 ? 'hot' : ''; $('uring').style.strokeDasharray = u * 100 + ' 100'; $('sumt').textContent = u >= 1 ? 'Idézés' : Math.floor(u * 100) + '%'; }
   const b = G.foes.find(f => f.k === 'boss') || G.foes.find(f => f.k === 'elite' && f.z < 75); $('bossbar').hidden = !b; if (b) { $('bossn').textContent = b.k === 'elite' ? 'Óriás' : b.sh ? 'Lődd a kristályokat!' : S.BOSSES[b.b] + (b.mad ? ' dühöng!' : ''); $('bossh').style.background = b.sh ? '#4dff9a' : ''; $('bossh').style.width = clamp(b.hp / b.max * 100, 0, 100) + '%'; }
 }
-function say(s, x, z, c, y = 2.6) { const [a, b] = View.project(x, y, z), e = document.createElement('b'); e.textContent = s; e.style.cssText = `left:${clamp(a, 60, innerWidth - 60)}px;top:${b}px;color:${c}`; $('labels').append(e); setTimeout(() => e.remove(), 1000); while ($('labels').children.length > 14) $('labels').firstChild.remove(); }
+function say(s, x, z, c, y = 2.6) { const [a, b] = View.project(x, y, z), e = document.createElement('b'); e.textContent = s; e.style.cssText = `left:${clamp(a, 60, innerWidth - 60)}px;top:${b}px;color:${c}`; $('labels').append(e); const w = Math.min(innerWidth / 2, e.offsetWidth * .56 + 6); e.style.left = clamp(a, w, innerWidth - w) + 'px'; setTimeout(() => e.remove(), 1000); while ($('labels').children.length > 14) $('labels').firstChild.remove(); }
 /* Ládák felirata: mi van bent, és mennyit kell még lőni rajta */
 const tags = Array.from({ length: 7 }, () => { const e = document.createElement('div'); e.innerHTML = '<span></span><b></b><i><u></u></i>'; e.hidden = true; $('tags').append(e); return e; });
 function tagUi(show) {
@@ -77,34 +84,51 @@ function tagUi(show) {
 const bl = S.BASE.map(b => { const e = $('bl').appendChild(document.createElement('button')); e.id = 'bl-' + b.k; e.onclick = () => openB(b.k); return e; });
 let ouch; function events(list) {
   for (const e of list) {
+    if (e.t === 'bossdead') { const n = save.parts[e.b] + G.drops.filter(b => b === e.b).length; say(S.SUMMONS[e.b].p + (n <= S.PARTS ? ` ${n}/${S.PARTS}` : ''), e.x, e.z, '#ffd84d', 6); } else if (e.t === 'summon') say(S.BOSSES[e.b] + ' a te oldaladon!', 0, 9, '#ffd84d', 4);
     if (e.t === 'gain') say('+' + e.n, e.x, 0, '#8ff2ff'); else if (e.t === 'lose') { if (e.n > 1) say('-' + e.n, e.x, 0, '#ff8a70'); $('ouch').className = 'on'; clearTimeout(ouch); ouch = setTimeout(() => $('ouch').className = '', 70); try { if (e.n > 2) navigator.vibrate?.(40); } catch { } }
+    else if (e.t === 'cata') say('Katapult!', 0, 14, '#ffb04a', 5); else if (e.t === 'block') say('Kivédve', e.x, 0, '#8fd0ff', 4); else if (e.t === 'parry') { say('Tökéletes hárítás!', e.x, 0, '#ffd84d', 4.5); try { navigator.vibrate?.(30); } catch { } }
     else if (e.t === 'gun') say(S.GUNS[e.g].n + (e.p ? ' +' + e.p : '') + '!', e.x, e.z, '#ffd84d'); else if (e.t === 'boss') { say(S.BOSSES[e.b] + ' közeledik!', 0, 12, '#ff8a70', 5); Sound.mood(2); } else if (e.t === 'bossdead' && G.endless) { Sound.mood(1); View.setBiome((biomeOf(1) + G.bossKills) % View.BIOMES.length); } else if (e.t === 'elite') say('Óriás közeledik!', 0, 12, '#ff8a70', 5); else if (e.t === 'mad') say(S.BOSSES[e.b] + ' dühöng!', 0, 10, '#ff5a40', 5); else if (e.t === 'revive') say('Felállnak!', e.x, 0, '#8dffbf', 4); else if (e.t === 'freeze') say('Megfagytak!', e.x, e.z, '#9be8ff', 4); else if (e.t === 'rush') say('Roham!', e.x, 0, '#ffb04a', 4); else if (e.t === 'unshield') say('Most lődd!', 0, 12, '#8dffbf', 5); else if (e.t === 'armor') say('Páncél', e.x ?? G.x, 0, '#e2ecf5');
   }
 }
-/* Tippek: mindegyik egyszer, akkor, amikor szükség van rá */
-const near = k => G.obs.some(o => o.k === k && o.z < 50);
-const HINTS = [
-  [32768, () => G.slow > 0 && G.foes.filter(f => f.z < 24).length > 8, 'Sok a zombi? Nyomd meg a lassítást. Újra megnyomva megáll, a maradék később is jó.'],
-  [16384, () => G.crates.some(c => c.pr && c.up === 2 && c.z < 55), 'Két fegyver, de csak az egyik lehet a tiéd. Az erősebbet vastagabb jég védi.'],
-  [4096, () => G.spots.some(s => s.follow), 'A célkereszt követ. Amikor megáll, ugorj ki belőle!'],
-  [8192, () => G.waves.some(w => w.wait <= 0), 'Lökéshullám! Állj be a résbe.'],
-  [64, () => near('wall'), 'Fal! Csak az egyik oldalon lehet átmenni, kövesd a nyilat.'],
-  [128, () => near('saw'), 'Fűrész! Figyeld a mozgását, és menj el mellette.'],
-  [256, () => near('spike'), 'Tüskék! Menj át a résen.'],
-  [512, () => near('split'), 'Elágazás: a nehezebb oldalon nagyobb a jutalom.'],
-  [1024, () => G.gates.some(q => q.hid && q.z < 50), 'A rejtett kapu csak közelről mutatja meg az értékét.'],
-  [2048, () => G.foes.some(f => f.sh), 'Pajzsa van! Előbb lődd szét a három kristályt.'],
-  [1, () => G.t > .4, 'Húzd balra vagy jobbra a csapatot. A lövés automatikus.'],
-  [2, () => G.gates.some(q => q.z < 50), 'Menj át a pluszos kapun. Ha lövöd a kaput, nő az értéke.'],
-  [4, () => G.crates.some(c => c.k === 'gun' && c.z < 55), 'Jégbe fagyott fegyver! Lődd, amíg a szám elfogy, de ne menj neki.'],
-  [8, () => G.foes.filter(f => f.z < 40).length > 9 && G.charge >= S.CHARGE, 'Tele a gránát. Nyomd meg a gombot vagy a szóközt.'],
-  [16, () => !!G.warn, 'A piros sávból menj ki, mielőtt betelik!'],
-  [32, () => G.spots.length > 0, 'A zöld körbe sav fog csapódni. Kerüld ki!']];
-function hint(dt) { if (hintT > 0) { hintT -= dt; if (hintT <= 0) $('hint').hidden = true; return; } for (const [b, f, s] of HINTS) if (!(save.seen & b) && f()) { save.seen |= b; store(); $('hint').textContent = s; $('hint').hidden = false; hintT = b > 8 && b < 64 || b > 2048 ? 2.5 : 3.5; break; } }
+/* Bemutató a pálya előtt: mindig csak az, ami azon a pályán új. at: az első pálya, ahol előkerül */
+const TUT = [
+  { k: 'squad', at: 1, n: 'Irányítás', d: 'Húzd az ujjad balra vagy jobbra. A csapat magától lő. A szám mutatja, hányan vagytok.' },
+  { k: 'gate', at: 1, n: 'Kapuk', d: 'A kék kapu növeli a csapatot, a piros csökkenti. Ha lövöd a kaput, nő az értéke.' },
+  { k: 'g1', at: 1, n: 'Befagyott fegyverek', d: 'Lődd, amíg a szám elfogy, de ne menj neki. Kettő közül csak az egyik lehet a tiéd.' },
+  { k: 'block', at: 1, n: 'Fal', d: 'Csak az egyik oldalon lehet átmenni, kövesd a nyilat.' },
+  { k: 'frag', at: 1, n: 'Gránát', d: 'A legyőzött zombik töltik. Ha tele van, nyomd meg a gombot jobb oldalt.' },
+  { k: 'slowT', at: 1, n: 'Lassítás', d: 'Lelassítja a csapatot, hogy többet lőhess. Újra megnyomva megáll, a maradék később is jó.' },
+  { k: 'b0', at: 1, boss: 0, n: 'Főellenség', d: 'A pálya végén vár. A piros sávból menj ki, mielőtt betelik. Ha legyőzöd, egy gyűjthető darabot ejt.' },
+  { k: 'rush', at: 2, n: 'Futó zombi', d: 'Gyors, de keveset bír. Őt lődd először.' },
+  { k: 'b1', at: 2, boss: 1, n: 'Savköpő', d: 'Ahol zöld kör jelenik meg, oda sav csapódik. Állj ki belőle.' },
+  { k: 'saw', at: 3, n: 'Fűrész és tüskék', d: 'A fűrész ide-oda mozog, menj el mellette. A tüskék között mindig van egy rés.' },
+  { k: 'bomber', at: 3, n: 'Robbanó zombi', d: 'Messziről lődd ki, akkor a többi zombit is felrobbantja.' },
+  { k: 'giants', at: 3, n: 'Óriás', d: 'Nagyon sokat bír, tartogasd rá a gránátot. Ha legyőzöd, +8 főt kapsz.' },
+  { k: 'b2', at: 3, boss: 2, n: 'Bika', d: 'Végigrohan a piros sávon. Ugorj félre, mielőtt elindul.' },
+  { k: 'b3', at: 4, boss: 3, n: 'Nekromanta', d: 'Amíg védi a pajzsa, nem sebezhető. Előbb lődd szét a három kristályt.' },
+  { k: 'spitter', at: 5, n: 'Savköpő zombi', d: 'Távolról köp. Kerüld ki a zöld kört.' },
+  { k: 'signs', at: 5, n: 'Elágazás', d: 'Kettéválik az út. A nehezebb oldalon nagyobb a jutalom.' },
+  { k: 'hid', at: 6, n: 'Rejtett kapu', d: 'A kérdőjeles kapu csak közelről mutatja meg az értékét.' },
+  { k: 'shield', at: 7, n: 'Pajzsos zombi', d: 'Négyszer annyit bír, mint egy sima zombi.' },
+  { k: 'cata', at: S.CATA, n: 'Katapult', d: 'Messziről követ dob rád, és a kő követi a csapatot. Sokat bír, de ki lehet lőni.' },
+  { k: 'guard', at: S.CATA, n: 'Pajzs', d: `Bal oldalt van a gombja. Tartsd nyomva, amikor a kő odaér. Legfeljebb ${S.GUARD} másodpercig marad fent, és közben nem lőttök.` },
+  { k: 'parry', at: S.CATA, n: 'Tökéletes hárítás', d: 'Ha pont a becsapódás előtt emeled fel a pajzsot, a kő visszarepül, és szétveri a katapultot.' },
+  { k: 'sum', at: 0, n: 'Idézés', d: 'Összegyűlt tíz darab! Ha a lila gomb feltöltődött, nyomd meg, és a főellenség melletted harcol.' }];
+try { merge(JSON.parse(localStorage.getItem(KEY))); } catch { }
+let run3 = null, tutAll = false;
+const tutPic = t => pic({ parry: 'boom', hid: 'gate', sum: 'b' + Math.max(0, save.sum) }[t.k] || t.k);
+/* Indulás: ha van új dolog a pályán, előbb a bemutató jön */
+function go(l, endless, daily) {
+  const a = TUT.filter(t => !save.tut[t.k] && (t.k === 'sum' ? save.sum >= 0 : endless || t.at <= l || daily && t.boss === daily.boss)); for (const t of a) save.tut[t.k] = 1;
+  if (!a.length || !save.tutOn) return start(l, endless, daily);
+  store(); run3 = [l, endless, daily]; tutUi(a, endless ? 'Végtelen' : daily ? 'Napi kihívás' : l + '. pálya', l > 1 || endless || daily ? 'Újdonságok ezen a pályán:' : 'Ezeket jó tudni az induláshoz:'); View.clear(); View.setBiome(daily ? daily.biome : endless ? 0 : biomeOf(l));
+}
+function tutUi(a, h, p) { Sound.mood(0); mode = 'tut'; G = idle(); ui(); $('tuth').textContent = h; $('tutp').textContent = p; $('tutl').innerHTML = a.map(t => `<div>${tutPic(t)}<p><b>${t.n}</b>${t.d}</p></div>`).join(''); $('tutl').scrollTop = 0; $('tuto').checked = !save.tutOn; $('tutb').textContent = run3 ? 'Indulás' : 'Rendben'; $('tutb').focus({ preventScroll: true }); }
 
-function start(l, endless, daily) { Sound.wake(); Sound.mood(1); if (!endless && !daily) save.pick = l; View.clear(); View.setBiome(daily ? daily.biome : endless ? 0 : biomeOf(l)); G = S.create(l, save.up, save.hero, { endless, daily, hl: hlv(save.hero), nt: save.nt }); $('nadei').innerHTML = pic(G.nt); gunPic = -1; mode = 'play'; keys = {}; acc = 0; paid = false; hintT = 0; store(); ui(); hud(); }
+function start(l, endless, daily) { Sound.wake(); Sound.mood(1); if (!endless && !daily) save.pick = l; View.clear(); View.setBiome(daily ? daily.biome : endless ? 0 : biomeOf(l)); G = S.create(l, save.up, save.hero, { endless, daily, hl: hlv(save.hero), nt: save.nt, sum: save.sum, sp: save.sp }); sumPic(); $('nadei').innerHTML = pic(G.nt); $('guardi').innerHTML = pic('guard'); gunPic = -1; mode = 'play'; keys = {}; acc = 0; paid = false; store(); ui(); hud(); }
+const sumPic = () => { if (G.sum >= 0) $('sumi').innerHTML = pic('b' + G.sum); };
 function menu() { Sound.mood(0); mode = 'menu'; tab = 'play'; View.clear(); G = idle(); ui(); }
-function bank() { if (paid) return 0; paid = true; const c = Math.round(G.coins); save.coins += c; if (G.endless) save.best = Math.max(save.best, Math.floor(G.dist)); return c; }
+function bank() { if (paid) return 0; paid = true; const c = Math.round(G.coins); save.coins += c; if (G.sum >= 0) save.sp = G.sp; G.found = G.drops.map(b => { const full = save.parts[b] >= S.PARTS; if (full) save.coins += 150; else if (++save.parts[b] === S.PARTS && save.sum < 0) save.sum = b; return { b, n: save.parts[b], full }; }); if (G.endless) save.best = Math.max(save.best, Math.floor(G.dist)); return c; }
 function finish() {
   const win = G.won, st = win ? S.stars() : 0, rec = G.endless && Math.floor(G.dist) > save.best, hero0 = S.HEROES.filter(has); let c = bank(), b = 0;
   if (win && G.day) { if (G.day.day > save.day) { b = dayPrize(); save.streak = streak() + 1; save.day = G.day.day; save.coins += b; } }
@@ -112,6 +136,7 @@ function finish() {
   const fresh = S.HEROES.find(h => has(h) && !hero0.includes(h)); mode = 'end'; Sound.mood(0); store(); ui(); $('es').innerHTML = G.endless ? '' : [1, 2, 3].map(i => star(st >= i)).join('');
   $('et').textContent = G.endless ? num(G.dist) + ' méter' : win ? G.day ? 'Napi kihívás teljesítve' : G.l + '. pálya teljesítve' : 'Elesett a csapat';
   $('em').textContent = G.endless ? (rec ? 'Új rekord! ' : `Rekord: ${num(save.best)} m. `) + `${G.bossKills} főellenség legyőzve.` : win ? (G.day ? b ? `Jutalom: ${num(b)} érme. Holnap új szabállyal várunk.` : 'A mai jutalmat már megkaptad.' : fresh ? `Új hős: ${fresh.n}. ${fresh.d(1)}.` : st < 3 ? 'Kevesebb veszteséggel több csillagot kapsz.' : 'Hibátlan menet.') : G.why + ' Az érméid megmaradnak, költsd a bázison.';
+  const F = G.found || [], f = F.find(f => !f.full && f.n === S.PARTS) || F[F.length - 1]; $('drop').innerHTML = f ? pic(f.n === S.PARTS && !f.full ? 'b' + f.b : 'p' + f.b) + `<div><b>${f.full ? S.SUMMONS[f.b].p : f.n === S.PARTS ? S.BOSSES[f.b] + ' idézhető!' : `${S.SUMMONS[f.b].p} ${f.n}/${S.PARTS}`}</b>${f.full ? 'Ebből már megvan mind, helyette 150 érmét kaptál.' : f.n === S.PARTS ? 'Összegyűlt mind a 10 darab. A Laktanyában, az Idézés fülön választhatod ki.' : F.length > 1 ? `Ebben a menetben ${F.length} darabot szereztél.` : `${S.BOSSES[f.b]} darabja. Gyűjts össze tízet, és melletted fog harcolni.`}${f.full ? '' : partBar(f.b)}</div>` : '';
   $('stats').innerHTML = [[num(G.kills), 'zombi'], [num(c + b), 'érme'], [G.peak, 'legnagyobb csapat']].map(([a, t]) => `<div><b>${a}</b>${t}</div>`).join(''); $('again').textContent = win && !G.day ? 'Következő pálya' : 'Újra'; $('again').focus({ preventScroll: true });
 }
 function perks() { mode = 'perk'; keys = {}; ui(); $('cards').innerHTML = G.choose.map(k => `<button data-k="${k}">${pic(k)}<div>${S.PERKS[k].n}<span>${S.PERKS[k].d}</span></div></button>`).join(''); }
@@ -120,23 +145,30 @@ function resume() { if (mode === 'pause') { Sound.wake(); mode = 'play'; keys = 
 
 /* ---- Gombok ---- */
 const on = (i, f) => $(i).onclick = e => { Sound.wake(); Sound.click(); f(e); };
-$('pz').innerHTML = ico('pause'); $('prev').innerHTML = ico('l'); $('next').innerHTML = ico('r'); $('nadei').innerHTML = ico('nade'); $('slowi').innerHTML = ico('slow'); $('bx').innerHTML = ico('x'); for (const b of document.querySelectorAll('.back')) { b.innerHTML = ico('x'); b.onclick = () => { Sound.click(); tab = 'play'; menuUi(); }; }
-on('play', () => start(save.pick)); on('again', () => G.day ? goDay() : G.endless ? start(1, true) : start(save.pick)); on('home', menu); on('pz', pause); on('res', resume); on('quit', () => { bank(); store(); menu(); });
+$('pz').innerHTML = ico('pause'); $('help').innerHTML = ico('help'); $('tutx').innerHTML = ico('x'); $('prev').innerHTML = ico('l'); $('next').innerHTML = ico('r'); $('nadei').innerHTML = ico('nade'); $('slowi').innerHTML = ico('slow'); $('bx').innerHTML = ico('x'); for (const b of document.querySelectorAll('.back')) { b.innerHTML = ico('x'); b.onclick = () => { Sound.click(); tab = 'play'; menuUi(); }; }
+on('play', () => go(save.pick)); on('again', () => G.day ? goDay() : G.endless ? go(1, true) : go(save.pick)); on('home', menu); on('pz', pause); on('res', resume); on('quit', () => { bank(); store(); menu(); });
 on('prev', () => { save.pick--; store(); menuUi(); }); on('next', () => { save.pick++; store(); menuUi(); }); for (const k of ['base', 'day']) on('o-' + k, () => { tab = k; menuUi(); }); on('dayb', () => goDay());
 on('bback', () => { tab = 'play'; save.back = 0; store(); menuUi(); }); on('bx', () => { tab = 'base'; menuUi(); });
-on('o-end', () => start(1, true));
+on('o-end', () => go(1, true));
+on('help', () => { run3 = null; tutUi(TUT.filter(t => t.k === 'sum' ? save.sum >= 0 : t.at <= save.lvl), 'Bemutató', 'Amivel eddig találkozhattál:'); });
+on('tutb', () => { if (run3) start(...run3); else menu(); }); on('tutx', () => menu()); $('tuto').onchange = e => { save.tutOn = !e.target.checked; Sound.click(); store(); };
 for (const k of ['snd', 'mus']) on(k, () => { save[k] = !save[k]; Sound.set(k, save[k]); store(); menuUi(); });
-const goDay = () => { const d = S.daily(today(), save.lvl); start(d.l, false, d); };
+const goDay = () => { const d = S.daily(today(), save.lvl); go(d.l, false, d); };
 $('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; grp = +b.dataset.i; Sound.click(); menuUi(); $('t-bld').scrollTop = 0; };
 $('list').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; Sound.wake(); const k = b.dataset.b || b.dataset.k, h = S.HEROES.find(h => h.k === k), u = S.UPS.find(u => u.k === k);
-  if (b.dataset.k) { Sound.click(); if (h) save.hero = G.hero = k; else save.nt = k; }
+  if (b.dataset.k) { Sound.click(); if (/^b\d$/.test(k)) save.sum = +k[1]; else if (h) save.hero = G.hero = k; else save.nt = k; }
   else { const c = h ? heroPrice(h) : save.up[k] < u.max ? S.cost(u, save.up[k]) : Infinity; if (save.coins < c) return; save.coins -= c; Sound.buy();
     if (!h) { save.up[k]++; if (S.NADES.includes(k) && save.up[k] === 1) save.nt = k; } else if (has(h)) save.hl[k] = hlv(k) + 1; else { save.own[k] = 1; save.hero = G.hero = k; } }
   const y = $('t-bld').scrollTop; store(); menuUi(); $('t-bld').scrollTop = y; $(b.id)?.focus({ preventScroll: true });
 };
 $('cards').onclick = e => { const b = e.target.closest('button'); if (!b || !G.choose) return; S.pick(b.dataset.k); mode = 'play'; acc = 0; ui(); };
-let sure = 0; $('wipe').onclick = () => { if (!sure) { $('wipe').textContent = 'Biztosan törlöd? Nyomd meg újra.'; sure = setTimeout(() => { sure = 0; $('wipe').textContent = 'Haladás törlése'; }, 4000); return; } clearTimeout(sure); sure = 0; $('wipe').textContent = 'Haladás törlése'; save = { ...clean(), snd: save.snd, mus: save.mus }; store(); menu(); };
+let sure = 0; $('wipe').onclick = () => { if (!sure) { $('wipe').textContent = 'Biztosan törlöd? Nyomd meg újra.'; sure = setTimeout(() => { sure = 0; $('wipe').textContent = 'Haladás törlése'; }, 4000); return; } clearTimeout(sure); sure = 0; $('wipe').textContent = 'Haladás törlése'; save = { ...clean(), snd: save.snd, mus: save.mus, tutOn: save.tutOn }; store(); menu(); };
+$('guard').onpointerdown = e => { e.preventDefault(); if (mode !== 'play') return; S.guard(true); try { $('guard').setPointerCapture(e.pointerId); } catch { } };
+$('guard').onpointerup = $('guard').onpointercancel = () => S.guard(false);
+$('sum').onpointerdown = e => { e.preventDefault(); if (mode === 'play') callBoss(); };
+/* A töltés azonnal elmentődik, hogy egy újratöltéssel ne lehessen kétszer elhasználni */
+const callBoss = () => { if (S.summon()) { save.sp = 0; store(); hud(); } };
 $('nade').onpointerdown = e => { e.preventDefault(); if (mode === 'play') S.nade(); };
 /* Lassítás: koppintásra be és ki, nyomva tartva addig tart, amíg fogod */
 let slowAt = 0, slowWas = false;
@@ -152,20 +184,22 @@ cv.onpointerup = cv.onpointercancel = () => drag = null;
 const K = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
 addEventListener('keydown', e => {
   if (K[e.code] && mode === 'play') { keys[K[e.code]] = 1; e.preventDefault(); } if (e.code === 'Space' && mode === 'play') { e.preventDefault(); if (!e.repeat) S.nade(); } if ((e.code === 'KeyS' || e.code.startsWith('Shift')) && mode === 'play' && !e.repeat) S.slowOn(!G.sl);
-  if (mode === 'perk' && /^(Digit|Numpad)[123]$/.test(e.code)) $('cards').children[e.code.slice(-1) - 1].click(); if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (mode === 'pause') resume(); else if (mode === 'menu' && tab !== 'play') { tab = tab === 'bld' ? 'base' : 'play'; menuUi(); } else pause(); } });
-addEventListener('keyup', e => { if (K[e.code]) keys[K[e.code]] = 0; if (e.code === 'Space' && mode === 'play') e.preventDefault(); });
+  if (/^(KeyW|ArrowUp)$/.test(e.code) && mode === 'play') { e.preventDefault(); if (!e.repeat) S.guard(true); }
+  if (e.code === 'KeyE' && mode === 'play' && !e.repeat) callBoss();
+  if (mode === 'perk' && /^(Digit|Numpad)[123]$/.test(e.code)) $('cards').children[e.code.slice(-1) - 1].click(); if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) { if (mode === 'pause') resume(); else if (mode === 'tut') menu(); else if (mode === 'menu' && tab !== 'play') { tab = tab === 'bld' ? 'base' : 'play'; menuUi(); } else pause(); } });
+addEventListener('keyup', e => { if (/^(KeyW|ArrowUp)$/.test(e.code)) S.guard(false); if (K[e.code]) keys[K[e.code]] = 0; if (e.code === 'Space' && mode === 'play') e.preventDefault(); });
 addEventListener('blur', pause); document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); Sound.stop(); } else if (mode !== 'load') Sound.wake(); }); addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---- Főciklus: a logika mindig 1/60 mp-es lépésekben fut ---- */
-const DT = 1 / 60, later = [...Object.keys(S.PERKS).map(k => PIC[k] || k), ...S.UPS.map(u => u.k), 'frag', ...S.HEROES.map(h => h.k)]; // a képek a menüben, képkockánként egyesével készülnek
+const DT = 1 / 60, later = [...Object.keys(S.PERKS).map(k => PIC[k] || k), ...S.UPS.map(u => u.k), 'frag', ...S.HEROES.map(h => h.k), ...[0, 1, 2, 3].flatMap(i => ['b' + i, 'p' + i]), 'guard', 'cata', 'spitter', 'shield', 'signs', 'saw', 'block']; // a képek a menüben, képkockánként egyesével készülnek
 function frame(now) {
-  requestAnimationFrame(frame); if (mode === 'menu' && later.length) View.icon(later.pop()); const e = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; if (mode === 'perk' && !G.choose) { mode = 'play'; ui(); } const run = mode === 'play' || mode === 'end', slow = View.slow > 0 ? .35 : 1;
+  requestAnimationFrame(frame); if ((mode === 'menu' || mode === 'tut') && later.length) View.icon(later.pop()); const e = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; if (mode === 'perk' && !G.choose) { mode = 'play'; ui(); } const run = mode === 'play' || mode === 'end', slow = View.slow > 0 ? .35 : 1;
   if (run) { acc += e * slow; while (acc >= DT) { acc -= DT; S.step(DT, mode === 'play' ? (keys.r ? 1 : 0) - (keys.l ? 1 : 0) : 0); if (G.choose) break; } const l = S.drain(); if (l.length) { View.fx(l, G); if (mode === 'play') { Sound.fx(l); events(l); } } }
   if (mode === 'menu' && tab === 'base') S.BASE.forEach((u, i) => { const [x, y] = View.baseSpot(u.k, save.up); bl[i].style.transform = `translate(${clamp(x, 92, innerWidth - 72)}px,${y}px) translate(-50%,-100%)`; });
-  View.render(G, e * (run ? slow : 1), { base: mode === 'menu' && (tab === 'base' || tab === 'bld') ? save.up : null, sel: tab === 'bld' ? sel : null, menu: mode === 'menu' || mode === 'load', run, measure: run });
+  View.render(G, e * (run ? slow : 1), { base: mode === 'menu' && (tab === 'base' || tab === 'bld') ? save.up : null, sel: tab === 'bld' ? sel : null, menu: mode === 'menu' || mode === 'tut' || mode === 'load', run, measure: run });
   tagUi(mode === 'play');
   if (mode === 'play') {
-    const back = Math.min(...S.POS.slice(0, Math.max(1, S.men(G.n))).map(p => p[1])); cntZ += (back - .75 - cntZ) * Math.min(1, e * 8); let [a, b] = View.project(G.x, 0, cntZ); const nd = $('slow'); b = Math.min(b, innerHeight - 58); if (b + 58 > nd.offsetTop) a = Math.min(a, nd.offsetLeft - 8 - $('cnt').offsetWidth / 2); $('cnt').textContent = G.n; $('cnt').style.setProperty('--p', (G.n >= 100 ? 100 : (G.n - 1) % 10 * 10 + 10) + '%'); $('cnt').hidden = G.n < 1; $('cnt').style.transform = `translate(${a}px,${b}px) translate(-50%,0)`; if (++tick % 4 === 0) hud(); hint(e);
+    const back = Math.min(...S.POS.slice(0, Math.max(1, S.men(G.n))).map(p => p[1])); cntZ += (back - .75 - cntZ) * Math.min(1, e * 8); let [a, b] = View.project(G.x, 0, cntZ); const nd = $(G.sum >= 0 ? 'sum' : 'slow'); b = Math.min(b, innerHeight - 58); if (b + 58 > nd.offsetTop) a = Math.min(a, nd.offsetLeft - 8 - $('cnt').offsetWidth / 2); const gd = $('guard'); if (!gd.hidden && b + 58 > gd.offsetTop && b < gd.offsetTop + gd.offsetHeight) a = Math.max(a, gd.offsetLeft + gd.offsetWidth + 8 + $('cnt').offsetWidth / 2); $('cnt').textContent = G.n; $('cnt').style.setProperty('--p', (G.n >= 100 ? 100 : (G.n - 1) % 10 * 10 + 10) + '%'); $('cnt').hidden = G.n < 1; $('cnt').style.transform = `translate(${a}px,${b}px) translate(-50%,0)`; if (++tick % 4 === 0) hud();
     if (G.choose) perks(); else if (G.over > (G.won ? 2.4 : 1.5)) finish();
   }
 }
@@ -175,7 +209,7 @@ async function boot(d) {
   await new Promise(r => setTimeout(r, 30));
   try { View.init(cv); } catch (e) { console.error(e); $('loadt').textContent = 'A böngésző nem tud 3D grafikát megjeleníteni (WebGL). Próbáld másik böngészőben.'; return; }
   View.resize(); addEventListener('resize', View.resize); Sound.set('snd', save.snd); Sound.set('mus', save.mus); menu(); $('load').hidden = true;
-  if (d?.G) { G = S.load(d.G); $('nadei').innerHTML = pic(G.nt); View.setBiome(G.day ? G.day.biome : G.endless ? G.bossKills % View.BIOMES.length : biomeOf(G.l)); if (G.choose) perks(); else { mode = 'pause'; ui(); } hud(); }
+  if (d?.G) { G = S.load(d.G); sumPic(); $('guardi').innerHTML = pic('guard'); $('nadei').innerHTML = pic(G.nt); View.setBiome(G.day ? G.day.biome : G.endless ? G.bossKills % View.BIOMES.length : biomeOf(G.l)); if (G.choose) perks(); else { mode = 'pause'; ui(); } hud(); }
   requestAnimationFrame(frame); document.fonts?.load('40px "Titan One"', 'Ő+×').then(View.textReset, () => { });
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ save, G: ['play', 'pause', 'perk'].includes(mode) && !G.over ? G : null })); hot?.ready ? hot.ready(boot) : boot(hot?.data);

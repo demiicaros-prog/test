@@ -29,5 +29,8 @@ A haladás a böngésző helyi tárolójában van, eszközök között nem szink
 - Öt gránátfajta (`NADES`, `burst`), egyszerre egy van kiválasztva.
 - Lassítás (`slowOn`): pályánként egy keret, részletekben is elhasználható.
 - Befagyott fegyverpár: a kettő közül csak az egyik szerezhető meg (`offer`, `crack`).
+- Idézés (`SUMMONS`, `summon`, `ally`): minden legyőzött főellenség egy darabot ejt, 10 darabtól idézhető. A töltés (`SNEED` pont, `PTS` zombinként) pályák között megmarad.
+- Katapult a `CATA`. pályától, pajzzsal hárítható (`guard`, `GUARD`, `PARRY`), tökéletes időzítéssel a kő visszarepül.
+- Bemutató a pálya előtt (`TUT` a `main.js`-ben): mindig csak az új dolgok, kikapcsolható.
 - Napi kihívás: a helyi dátumból számolt pálya és szabály (`daily`, `MODS`).
 - Képek: a menü minden fejlesztése a játék 3D modelljeiből kap képet (`Models.ICON`, `Models.NADES`, `View.icon`), nincs külön képfájl.
