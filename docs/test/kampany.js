@@ -1,5 +1,5 @@
 /* Egyensúlyteszt: a robotjátékos végigjátssza a kampányt, közben a legolcsóbb fejlesztést veszi.
-   Futtatás: node jatek/test/kampany.js [pályák száma] */
+   Futtatás: node docs/test/kampany.js [pályák száma] */
 const S = require('../sim.js'), N = +process.argv[2] || 20, RUNS = +process.argv[3] || 2;
 function play(l, up, hero, o, bot = true) { S.create(l, up, hero, o); let i = 0; for (; i < 60 * 900 && S.G.over < .1; i++) { if (bot) S.pilot(); S.step(1 / 60); S.drain(); } return { ...S.G, sec: i / 60, st: S.stars() }; }
 const zero = Object.fromEntries(S.UPS.map(u => [u.k, 0]));

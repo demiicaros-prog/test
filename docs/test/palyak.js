@@ -1,5 +1,5 @@
 /* Elrendezés-kereső: minden pályához olyat választ, amelyen a robotjátékos nyerési aránya a célhoz legközelebb esik.
-   Futtatás: node jatek/test/palyak.js 5 12   (az eredmény a sim.js RESEED táblájába kerül) */
+   Futtatás: node docs/test/palyak.js 5 12   (az eredmény a sim.js RESEED táblájába kerül) */
 const fs = require('fs'), src = fs.readFileSync(__dirname + '/../sim.js', 'utf8'), [a, b] = process.argv.slice(2).map(Number);
 for (let l = a; l <= b; l++) {
   const goal = l < 3 ? 1 : l < 5 ? .9 : l < 10 ? .75 : .55; let best = [9];

@@ -3,7 +3,16 @@
 <title>Hordakapu</title>
 <meta name="claude:search" content="Hordakapu: 3D zombie survival shooter in Hungarian, played in the browser. Steer a growing squad down ruined highways, pick plus and minus gates, thaw frozen weapons, choose perks, dodge four kinds of boss, build a base, and spend earned coins on upgrades and six heroes. Campaign, daily challenge and endless mode, four settings from sunset to snow. The gate runner horde shooter seen in mobile game ads, with no purchases.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<meta name="description" content="Zombis túlélő lövöldözős játék a böngészőben. Ingyenes, vásárlás és reklám nélkül.">
+<meta name="theme-color" content="#2a1c26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hordakapu">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="lib/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head><body>
 <canvas id="c" aria-label="Hordakapu játéktér"></canvas>
@@ -40,6 +49,7 @@
 <div class="scr mid" id="pause" hidden><div class="box pan"><h2>Szünet</h2><p>Húzd az ujjad vagy az egeret, vagy használd a nyilakat. A gránát a szóközzel, a lassítás az S betűvel is megy.</p><button class="go" id="res">Folytatás</button><button id="quit" class="plain">Kilépés a menübe</button></div></div>
 <div class="scr mid" id="load"><div class="box"><h2>Hordakapu</h2><p id="loadt">A zombik felkészülnek...</p></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="lib/three.min.js"></script>
 <script src="sim.js"></script><script src="models.js"></script><script src="view.js"></script><script src="audio.js"></script><script src="main.js"></script>
+<script>if (location.hostname.endsWith('github.io') || location.hostname === 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => { });</script>
 </body></html>

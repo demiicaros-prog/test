@@ -2,7 +2,11 @@
 
 Böngészős 3D zombis túlélő lövöldözős játék. Azt adja, amit a mobilos hirdetések ígérnek: kapuk, növekvő csapat, horda, főellenség. Nincs benne vásárlás, reklám vagy regisztráció.
 
-Indítás: nyisd meg az `index.html` fájlt böngészőben. Internet kell hozzá (a Three.js 0.160.0 és a betűtípus CDN-ről töltődik).
+Online: https://demiicaros-prog.github.io/test/ (GitHub Pages, a `docs` mappából).
+
+Helyben: nyisd meg az `index.html` fájlt böngészőben. Internet nem kell hozzá, a Three.js 0.160.0 és a betűtípusok a `lib` mappában vannak.
+
+Telefonon a böngésző "Hozzáadás a főképernyőhöz" menüpontjával saját ikont kap, és az első megnyitás után net nélkül is indul (`sw.js`). Új fájlt a `sw.js` listájába is fel kell venni.
 
 | Fájl | Mi van benne |
 |---|---|
