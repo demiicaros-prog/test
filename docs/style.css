@@ -143,8 +143,8 @@ section{display:grid;gap:12px}
 #sum>svg{position:absolute;inset:0;transform:rotate(-90deg)}#sum circle{fill:none;stroke:#0006;stroke-width:9}#sum #uring{stroke:#c58aff;stroke-dasharray:0 100}
 #sum i{position:absolute;inset:9px 9px 15px}#sum .pic,#nade .pic{background:none;box-shadow:none}#sum .pic{width:100%;height:100%;opacity:.6}#sum span{position:absolute;left:0;right:0;bottom:9px;font-size:13px;line-height:1;text-shadow:0 1px 3px #000,0 0 3px #000}
 #sum.hot{background:#8f4fe0;animation:hot 1s ease-in-out infinite}#sum.hot .pic{opacity:1}#sum.hot #uring{stroke:#ffe08a}@keyframes hot{50%{box-shadow:0 0 0 7px #c58aff66,0 4px 12px #0008}}
-.col u,#drop u{display:block;height:8px;margin-top:7px;border-radius:4px;background:#0003;overflow:hidden;text-decoration:none}.col u::before,#drop u::before{content:"";display:block;height:100%;width:var(--p);background:#8f4fe0}
-#drop{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;background:#46304a;line-height:1.25}#drop:empty{display:none}#drop b{display:block;font-size:19px;color:#ffd84d}#drop u{background:#0006}#drop u::before{background:#c58aff}
+.col u,.drop u{display:block;height:8px;margin-top:7px;border-radius:4px;background:#0003;overflow:hidden;text-decoration:none}.col u::before,.drop u::before{content:"";display:block;height:100%;width:var(--p);background:#8f4fe0}
+.drop{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;background:#46304a;line-height:1.25}.drop:empty{display:none}.drop b{display:block;font-size:19px;color:#ffd84d}.drop u{background:#0006}.drop u::before{background:#c58aff}
 @media(orientation:landscape) and (min-width:700px){#sum{right:calc(max(16px,50% - 470px) + 8px)}}
 
 /* Pajzs: bal oldalon, hogy a másik hüvelykujj kezelje */
@@ -166,3 +166,12 @@ section{display:grid;gap:12px}
 .spd{display:grid;gap:8px;text-align:left}.spd p{display:flex;justify-content:space-between;align-items:baseline;font-size:17px}.spd p b{font-size:26px;color:#ffd84d}
 .spd>div{display:flex;gap:12px;align-items:center}.spd .ic{font-size:26px;line-height:1;padding:0 0 6px}.spd input{flex:1;height:44px;margin:0;accent-color:#ffc62e;touch-action:none}.spd small{font-size:14px;line-height:1.35;color:#dcc7d2}
 .hc strong{font-weight:600}.hc span u{margin-bottom:-12px}
+
+/* Hátrahagyott pénz és mentőhelikopter */
+#got{font-size:23px;line-height:1}#prog p{align-items:end}#bankn{display:block;text-align:right;font-size:13px;line-height:1.2;margin-top:2px;text-shadow:0 1px 3px #000}
+.lev #grave{display:inline-flex;font-size:15px}#pq{font-size:14px;color:#dcc7d2}
+#heli{position:fixed;left:calc(max(16px,50% - 300px) + 10px);bottom:calc(296px + env(safe-area-inset-bottom,0px));width:68px;height:68px;border-radius:50%;padding:0;background:#b3321f;color:#fff;box-shadow:0 4px 12px #0008}
+#heli>svg{position:absolute;inset:0;transform:rotate(-90deg)}#heli circle{fill:none;stroke:#0005;stroke-width:8}#heli #hring{stroke:#ffc62e;stroke-dasharray:100 100}#heli i{position:absolute;inset:8px 8px 14px}#heli .pic{width:100%;height:100%;background:none;box-shadow:none}#heli span{position:absolute;left:0;right:0;bottom:7px;font-size:13px;line-height:1;text-shadow:0 1px 3px #000,0 0 3px #000}#heli.on{background:#35a853}
+#ptag{position:absolute;left:0;top:0}#tags #ptag b{color:#ffd84d;font-size:26px}
+@media(orientation:landscape) and (min-width:700px){#heli{left:calc(max(16px,50% - 470px) + 10px)}}
+@media(max-height:520px){#heli{bottom:calc(234px + env(safe-area-inset-bottom,0px))}}

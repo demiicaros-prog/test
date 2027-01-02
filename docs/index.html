@@ -19,11 +19,12 @@
 <div id="vig"></div><div id="calm"></div><div id="ouch"></div><div id="tags"></div><div id="bl"></div><div id="labels"></div><b id="cnt" hidden></b>
 
 <div id="hud" hidden>
-  <div id="prog"><p><span id="lv"></span><span class="coin" id="got"></span></p><div><i id="bar"></i></div></div>
+  <div id="prog"><p><span id="lv"></span><span class="coin" id="got"></span></p><div><i id="bar"></i></div><small id="bankn"></small></div>
   <button id="pz" class="ic" aria-label="Szünet"></button>
 </div>
 <div id="bossbar" hidden><b id="bossn"></b><div><i id="bossh"></i></div></div>
 <div id="gun" hidden><span id="perks"></span><div class="top"><img id="gunp" class="pic" alt=""><b id="gunn"></b></div></div>
+<button id="heli" hidden aria-label="Mentőhelikopter"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="37"/><circle id="hring" cx="42" cy="42" r="37" pathLength="100"/></svg><i id="helii"></i><span id="helit"></span></button>
 <button id="guard" hidden aria-label="Pajzs"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="37"/><circle id="gring" cx="42" cy="42" r="37" pathLength="100"/></svg><i id="guardi"></i><span>Pajzs</span></button>
 <button id="sum" hidden aria-label="Idézés"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="37"/><circle id="uring" cx="42" cy="42" r="37" pathLength="100"/></svg><i id="sumi"></i><span id="sumt"></span></button>
 <button id="slow" hidden aria-label="Lassítás"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="37"/><circle id="sring" cx="42" cy="42" r="37" pathLength="100"/></svg><i id="slowi"></i><span id="slowt"></span></button>
@@ -34,7 +35,7 @@
   <div class="deck">
     <h1>Hordakapu</h1>
     <section id="t-play">
-      <div class="row lev"><button id="prev" class="ic" aria-label="Előző pálya"></button><div><b id="pick"></b><span id="biome"></span><span id="st"></span></div><button id="next" class="ic" aria-label="Következő pálya"></button></div>
+      <div class="row lev"><button id="prev" class="ic" aria-label="Előző pálya"></button><div><b id="pick"></b><span id="biome"></span><span id="grave" class="coin" hidden></span><span id="st"></span></div><button id="next" class="ic" aria-label="Következő pálya"></button></div>
       <button class="go" id="play">Indulás</button>
       <button id="o-base" class="tab wide"></button>
       <div class="two"><button id="o-day" class="tab"></button><button id="o-end" class="tab"></button></div>
@@ -48,8 +49,8 @@
 
 <div class="scr mid" id="tut" hidden><div class="box pan"><div class="row"><h2 id="tuth"></h2><button class="ic" id="tutx" aria-label="Vissza a menübe"></button></div><p id="tutp"></p><div id="tutl"></div><label><input type="checkbox" id="tuto">Ne mutasd többet a bemutatókat</label><button class="go" id="tutb"></button></div></div>
 <div class="scr mid" id="perk" hidden><div class="box"><h2>Válassz képességet</h2><div id="cards"></div></div></div>
-<div class="scr mid" id="end" hidden><div class="box pan"><div id="es"></div><h2 id="et"></h2><p id="em"></p><div id="drop"></div><div id="stats"></div><button class="go" id="again"></button><button id="home" class="plain">Főmenü</button></div></div>
-<div class="scr mid" id="pause" hidden><div class="box pan"><h2>Szünet</h2><p>Húzd az ujjad vagy az egeret, vagy használd a nyilakat. A gránát a szóközzel, a lassítás az S, az idézés az E, a pajzs a W betűvel is megy.</p><div class="spd"><p>Játék sebessége <b></b></p><div><button class="ic" data-d="-5" aria-label="Lassabb">-</button><input type="range" min="50" max="130" step="5" aria-label="Játék sebessége"><button class="ic" data-d="5" aria-label="Gyorsabb">+</button></div></div><button class="go" id="res">Folytatás</button><button id="quit" class="plain">Kilépés a menübe</button></div></div>
+<div class="scr mid" id="end" hidden><div class="box pan"><div id="es"></div><h2 id="et"></h2><p id="em"></p><div id="drop" class="drop"></div><div id="drop2" class="drop"></div><div id="stats"></div><button class="go" id="again"></button><button id="home" class="plain">Főmenü</button></div></div>
+<div class="scr mid" id="pause" hidden><div class="box pan"><h2>Szünet</h2><p>Húzd az ujjad vagy az egeret, vagy használd a nyilakat. A gránát a szóközzel, a lassítás az S, az idézés az E, a pajzs a W, a helikopter a H betűvel is megy.</p><div class="spd"><p>Játék sebessége <b></b></p><div><button class="ic" data-d="-5" aria-label="Lassabb">-</button><input type="range" min="50" max="130" step="5" aria-label="Játék sebessége"><button class="ic" data-d="5" aria-label="Gyorsabb">+</button></div></div><button class="go" id="res">Folytatás</button><p id="pq"></p><button id="quit" class="plain">Kilépés a menübe</button></div></div>
 <div class="scr mid" id="load"><div class="box"><h2>Hordakapu</h2><p id="loadt">A zombik felkészülnek...</p></div></div>
 
 <script src="lib/three.min.js"></script>
